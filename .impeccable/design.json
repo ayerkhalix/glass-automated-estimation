@@ -1,0 +1,386 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T18:19:39.958Z",
+  "title": "Manalo Glass and Aluminum Trading Design System",
+  "extensions": {
+    "colorMeta": {
+      "brand-blue": {
+        "role": "primary",
+        "displayName": "Brand Blue",
+        "tonalRamp": ["oklch(15% 0.19 250)", "oklch(26% 0.19 250)", "oklch(38% 0.19 250)", "oklch(49% 0.19 250)", "oklch(61% 0.19 250)", "oklch(72% 0.19 250)", "oklch(84% 0.19 250)", "oklch(95% 0.19 250)"]
+      },
+      "brand-sky": {
+        "role": "primary",
+        "displayName": "Brand Sky",
+        "tonalRamp": ["oklch(15% 0.17 240)", "oklch(26% 0.17 240)", "oklch(38% 0.17 240)", "oklch(49% 0.17 240)", "oklch(61% 0.17 240)", "oklch(72% 0.17 240)", "oklch(84% 0.17 240)", "oklch(95% 0.17 240)"]
+      },
+      "brand-ink": {
+        "role": "primary",
+        "displayName": "Brand Ink",
+        "tonalRamp": ["oklch(15% 0.045 258)", "oklch(26% 0.045 258)", "oklch(38% 0.045 258)", "oklch(49% 0.045 258)", "oklch(61% 0.045 258)", "oklch(72% 0.045 258)", "oklch(84% 0.045 258)", "oklch(95% 0.045 258)"]
+      },
+      "brand-ink-panel": {
+        "role": "primary",
+        "displayName": "Brand Ink Panel",
+        "tonalRamp": ["oklch(15% 0.06 258)", "oklch(26% 0.06 258)", "oklch(38% 0.06 258)", "oklch(49% 0.06 258)", "oklch(61% 0.06 258)", "oklch(72% 0.06 258)", "oklch(84% 0.06 258)", "oklch(95% 0.06 258)"]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Action Blue",
+        "tonalRamp": ["oklch(15% 0.1345 251.3)", "oklch(26% 0.1345 251.3)", "oklch(38% 0.1345 251.3)", "oklch(49% 0.1345 251.3)", "oklch(61% 0.1345 251.3)", "oklch(72% 0.1345 251.3)", "oklch(84% 0.1345 251.3)", "oklch(95% 0.1345 251.3)"]
+      },
+      "accent-strong": {
+        "role": "primary",
+        "displayName": "Action Blue Hover",
+        "tonalRamp": ["oklch(15% 0.1158 251.7)", "oklch(26% 0.1158 251.7)", "oklch(38% 0.1158 251.7)", "oklch(49% 0.1158 251.7)", "oklch(61% 0.1158 251.7)", "oklch(72% 0.1158 251.7)", "oklch(84% 0.1158 251.7)", "oklch(95% 0.1158 251.7)"]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Selection Wash",
+        "tonalRamp": ["oklch(15% 0.0189 248)", "oklch(26% 0.0189 248)", "oklch(38% 0.0189 248)", "oklch(49% 0.0189 248)", "oklch(61% 0.0189 248)", "oklch(72% 0.0189 248)", "oklch(84% 0.0189 248)", "oklch(95% 0.0189 248)"]
+      },
+      "accent-ink": {
+        "role": "neutral",
+        "displayName": "Action Text",
+        "tonalRamp": ["oklch(15% 0 0)", "oklch(26% 0 0)", "oklch(38% 0 0)", "oklch(49% 0 0)", "oklch(61% 0 0)", "oklch(72% 0 0)", "oklch(84% 0 0)", "oklch(95% 0 0)"]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Workspace Background",
+        "tonalRamp": ["oklch(15% 0.008 245)", "oklch(26% 0.008 245)", "oklch(38% 0.008 245)", "oklch(49% 0.008 245)", "oklch(61% 0.008 245)", "oklch(72% 0.008 245)", "oklch(84% 0.008 245)", "oklch(95% 0.008 245)"]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Panel Surface",
+        "tonalRamp": ["oklch(15% 0 0)", "oklch(26% 0 0)", "oklch(38% 0 0)", "oklch(49% 0 0)", "oklch(61% 0 0)", "oklch(72% 0 0)", "oklch(84% 0 0)", "oklch(95% 0 0)"]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Tinted Surface",
+        "tonalRamp": ["oklch(15% 0.0062 255.5)", "oklch(26% 0.0062 255.5)", "oklch(38% 0.0062 255.5)", "oklch(49% 0.0062 255.5)", "oklch(61% 0.0062 255.5)", "oklch(72% 0.0062 255.5)", "oklch(84% 0.0062 255.5)", "oklch(95% 0.0062 255.5)"]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Drawing Canvas",
+        "tonalRamp": ["oklch(15% 0.0093 242.8)", "oklch(26% 0.0093 242.8)", "oklch(38% 0.0093 242.8)", "oklch(49% 0.0093 242.8)", "oklch(61% 0.0093 242.8)", "oklch(72% 0.0093 242.8)", "oklch(84% 0.0093 242.8)", "oklch(95% 0.0093 242.8)"]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Body Ink",
+        "tonalRamp": ["oklch(15% 0.04 255)", "oklch(26% 0.04 255)", "oklch(38% 0.04 255)", "oklch(49% 0.04 255)", "oklch(61% 0.04 255)", "oklch(72% 0.04 255)", "oklch(84% 0.04 255)", "oklch(95% 0.04 255)"]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "tonalRamp": ["oklch(15% 0.03 255)", "oklch(26% 0.03 255)", "oklch(38% 0.03 255)", "oklch(49% 0.03 255)", "oklch(61% 0.03 255)", "oklch(72% 0.03 255)", "oklch(84% 0.03 255)", "oklch(95% 0.03 255)"]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Panel Border",
+        "tonalRamp": ["oklch(15% 0.015 245)", "oklch(26% 0.015 245)", "oklch(38% 0.015 245)", "oklch(49% 0.015 245)", "oklch(61% 0.015 245)", "oklch(72% 0.015 245)", "oklch(84% 0.015 245)", "oklch(95% 0.015 245)"]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Row Divider",
+        "tonalRamp": ["oklch(15% 0.0132 251.6)", "oklch(26% 0.0132 251.6)", "oklch(38% 0.0132 251.6)", "oklch(49% 0.0132 251.6)", "oklch(61% 0.0132 251.6)", "oklch(72% 0.0132 251.6)", "oklch(84% 0.0132 251.6)", "oklch(95% 0.0132 251.6)"]
+      },
+      "draft-selected": {
+        "role": "primary",
+        "displayName": "Selected Glass",
+        "tonalRamp": ["oklch(15% 0.0373 240.7)", "oklch(26% 0.0373 240.7)", "oklch(38% 0.0373 240.7)", "oklch(49% 0.0373 240.7)", "oklch(61% 0.0373 240.7)", "oklch(72% 0.0373 240.7)", "oklch(84% 0.0373 240.7)", "oklch(95% 0.0373 240.7)"]
+      },
+      "draft-ink": {
+        "role": "neutral",
+        "displayName": "Drawing Ink",
+        "tonalRamp": ["oklch(15% 0.0768 246.2)", "oklch(26% 0.0768 246.2)", "oklch(38% 0.0768 246.2)", "oklch(49% 0.0768 246.2)", "oklch(61% 0.0768 246.2)", "oklch(72% 0.0768 246.2)", "oklch(84% 0.0768 246.2)", "oklch(95% 0.0768 246.2)"]
+      },
+      "danger": {
+        "role": "error",
+        "displayName": "Error Text",
+        "tonalRamp": ["oklch(15% 0.151 27.9)", "oklch(26% 0.151 27.9)", "oklch(38% 0.151 27.9)", "oklch(49% 0.151 27.9)", "oklch(61% 0.151 27.9)", "oklch(72% 0.151 27.9)", "oklch(84% 0.151 27.9)", "oklch(95% 0.151 27.9)"]
+      },
+      "danger-soft": {
+        "role": "error",
+        "displayName": "Error Wash",
+        "tonalRamp": ["oklch(15% 0.0165 26.6)", "oklch(26% 0.0165 26.6)", "oklch(38% 0.0165 26.6)", "oklch(49% 0.0165 26.6)", "oklch(61% 0.0165 26.6)", "oklch(72% 0.0165 26.6)", "oklch(84% 0.0165 26.6)", "oklch(95% 0.0165 26.6)"]
+      },
+      "dark-bg": {
+        "role": "neutral",
+        "displayName": "Dark Workspace Background",
+        "tonalRamp": ["oklch(15% 0.0354 257.7)", "oklch(26% 0.0354 257.7)", "oklch(38% 0.0354 257.7)", "oklch(49% 0.0354 257.7)", "oklch(61% 0.0354 257.7)", "oklch(72% 0.0354 257.7)", "oklch(84% 0.0354 257.7)", "oklch(95% 0.0354 257.7)"]
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Dark Panel Surface",
+        "tonalRamp": ["oklch(15% 0.0447 256.9)", "oklch(26% 0.0447 256.9)", "oklch(38% 0.0447 256.9)", "oklch(49% 0.0447 256.9)", "oklch(61% 0.0447 256.9)", "oklch(72% 0.0447 256.9)", "oklch(84% 0.0447 256.9)", "oklch(95% 0.0447 256.9)"]
+      },
+      "dark-soft": {
+        "role": "neutral",
+        "displayName": "Dark Tinted Surface",
+        "tonalRamp": ["oklch(15% 0.0501 256)", "oklch(26% 0.0501 256)", "oklch(38% 0.0501 256)", "oklch(49% 0.0501 256)", "oklch(61% 0.0501 256)", "oklch(72% 0.0501 256)", "oklch(84% 0.0501 256)", "oklch(95% 0.0501 256)"]
+      },
+      "dark-canvas": {
+        "role": "neutral",
+        "displayName": "Dark Drawing Canvas",
+        "tonalRamp": ["oklch(15% 0.0514 252.8)", "oklch(26% 0.0514 252.8)", "oklch(38% 0.0514 252.8)", "oklch(49% 0.0514 252.8)", "oklch(61% 0.0514 252.8)", "oklch(72% 0.0514 252.8)", "oklch(84% 0.0514 252.8)", "oklch(95% 0.0514 252.8)"]
+      },
+      "dark-text": {
+        "role": "neutral",
+        "displayName": "Dark Theme Text",
+        "tonalRamp": ["oklch(15% 0.0131 251.6)", "oklch(26% 0.0131 251.6)", "oklch(38% 0.0131 251.6)", "oklch(49% 0.0131 251.6)", "oklch(61% 0.0131 251.6)", "oklch(72% 0.0131 251.6)", "oklch(84% 0.0131 251.6)", "oklch(95% 0.0131 251.6)"]
+      },
+      "dark-muted": {
+        "role": "neutral",
+        "displayName": "Dark Theme Muted Text",
+        "tonalRamp": ["oklch(15% 0.0379 254.6)", "oklch(26% 0.0379 254.6)", "oklch(38% 0.0379 254.6)", "oklch(49% 0.0379 254.6)", "oklch(61% 0.0379 254.6)", "oklch(72% 0.0379 254.6)", "oklch(84% 0.0379 254.6)", "oklch(95% 0.0379 254.6)"]
+      },
+      "dark-border": {
+        "role": "neutral",
+        "displayName": "Dark Panel Border",
+        "tonalRamp": ["oklch(15% 0.0518 249.1)", "oklch(26% 0.0518 249.1)", "oklch(38% 0.0518 249.1)", "oklch(49% 0.0518 249.1)", "oklch(61% 0.0518 249.1)", "oklch(72% 0.0518 249.1)", "oklch(84% 0.0518 249.1)", "oklch(95% 0.0518 249.1)"]
+      },
+      "dark-line": {
+        "role": "neutral",
+        "displayName": "Dark Row Divider",
+        "tonalRamp": ["oklch(15% 0.0481 251.4)", "oklch(26% 0.0481 251.4)", "oklch(38% 0.0481 251.4)", "oklch(49% 0.0481 251.4)", "oklch(61% 0.0481 251.4)", "oklch(72% 0.0481 251.4)", "oklch(84% 0.0481 251.4)", "oklch(95% 0.0481 251.4)"]
+      },
+      "dark-rail": {
+        "role": "neutral",
+        "displayName": "Dark Navigation Rail",
+        "tonalRamp": ["oklch(15% 0.0356 261.3)", "oklch(26% 0.0356 261.3)", "oklch(38% 0.0356 261.3)", "oklch(49% 0.0356 261.3)", "oklch(61% 0.0356 261.3)", "oklch(72% 0.0356 261.3)", "oklch(84% 0.0356 261.3)", "oklch(95% 0.0356 261.3)"]
+      },
+      "dark-accent": {
+        "role": "primary",
+        "displayName": "Dark Theme Action Blue",
+        "tonalRamp": ["oklch(15% 0.0948 240)", "oklch(26% 0.0948 240)", "oklch(38% 0.0948 240)", "oklch(49% 0.0948 240)", "oklch(61% 0.0948 240)", "oklch(72% 0.0948 240)", "oklch(84% 0.0948 240)", "oklch(95% 0.0948 240)"]
+      },
+      "dark-accent-strong": {
+        "role": "primary",
+        "displayName": "Dark Theme Action Blue Hover",
+        "tonalRamp": ["oklch(15% 0.0628 239.1)", "oklch(26% 0.0628 239.1)", "oklch(38% 0.0628 239.1)", "oklch(49% 0.0628 239.1)", "oklch(61% 0.0628 239.1)", "oklch(72% 0.0628 239.1)", "oklch(84% 0.0628 239.1)", "oklch(95% 0.0628 239.1)"]
+      },
+      "dark-accent-soft": {
+        "role": "primary",
+        "displayName": "Dark Selection Wash",
+        "tonalRamp": ["oklch(15% 0.0576 249.7)", "oklch(26% 0.0576 249.7)", "oklch(38% 0.0576 249.7)", "oklch(49% 0.0576 249.7)", "oklch(61% 0.0576 249.7)", "oklch(72% 0.0576 249.7)", "oklch(84% 0.0576 249.7)", "oklch(95% 0.0576 249.7)"]
+      },
+      "dark-accent-ink": {
+        "role": "neutral",
+        "displayName": "Dark Theme Action Text",
+        "tonalRamp": ["oklch(15% 0.0581 251.9)", "oklch(26% 0.0581 251.9)", "oklch(38% 0.0581 251.9)", "oklch(49% 0.0581 251.9)", "oklch(61% 0.0581 251.9)", "oklch(72% 0.0581 251.9)", "oklch(84% 0.0581 251.9)", "oklch(95% 0.0581 251.9)"]
+      },
+      "dark-danger": {
+        "role": "error",
+        "displayName": "Dark Theme Error Text",
+        "tonalRamp": ["oklch(15% 0.0881 27.7)", "oklch(26% 0.0881 27.7)", "oklch(38% 0.0881 27.7)", "oklch(49% 0.0881 27.7)", "oklch(61% 0.0881 27.7)", "oklch(72% 0.0881 27.7)", "oklch(84% 0.0881 27.7)", "oklch(95% 0.0881 27.7)"]
+      },
+      "dark-danger-soft": {
+        "role": "error",
+        "displayName": "Dark Theme Error Wash",
+        "tonalRamp": ["oklch(15% 0.0466 21.9)", "oklch(26% 0.0466 21.9)", "oklch(38% 0.0466 21.9)", "oklch(49% 0.0466 21.9)", "oklch(61% 0.0466 21.9)", "oklch(72% 0.0466 21.9)", "oklch(84% 0.0466 21.9)", "oklch(95% 0.0466 21.9)"]
+      },
+      "paper-ink": {
+        "role": "neutral",
+        "displayName": "Quotation Ink",
+        "tonalRamp": ["oklch(15% 0.0414 254.9)", "oklch(26% 0.0414 254.9)", "oklch(38% 0.0414 254.9)", "oklch(49% 0.0414 254.9)", "oklch(61% 0.0414 254.9)", "oklch(72% 0.0414 254.9)", "oklch(84% 0.0414 254.9)", "oklch(95% 0.0414 254.9)"]
+      },
+      "paper-muted": {
+        "role": "neutral",
+        "displayName": "Quotation Muted Ink",
+        "tonalRamp": ["oklch(15% 0.0391 251.3)", "oklch(26% 0.0391 251.3)", "oklch(38% 0.0391 251.3)", "oklch(49% 0.0391 251.3)", "oklch(61% 0.0391 251.3)", "oklch(72% 0.0391 251.3)", "oklch(84% 0.0391 251.3)", "oklch(95% 0.0391 251.3)"]
+      },
+      "paper-line": {
+        "role": "neutral",
+        "displayName": "Quotation Divider",
+        "tonalRamp": ["oklch(15% 0.0174 248)", "oklch(26% 0.0174 248)", "oklch(38% 0.0174 248)", "oklch(49% 0.0174 248)", "oklch(61% 0.0174 248)", "oklch(72% 0.0174 248)", "oklch(84% 0.0174 248)", "oklch(95% 0.0174 248)"]
+      },
+      "paper-wash": {
+        "role": "neutral",
+        "displayName": "Quotation Table Heading",
+        "tonalRamp": ["oklch(15% 0.0127 244.3)", "oklch(26% 0.0127 244.3)", "oklch(38% 0.0127 244.3)", "oklch(49% 0.0127 244.3)", "oklch(61% 0.0127 244.3)", "oklch(72% 0.0127 244.3)", "oklch(84% 0.0127 244.3)", "oklch(95% 0.0127 244.3)"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Workspace Heading",
+        "purpose": "Names the project or workspace view."
+      },
+      "headline": {
+        "displayName": "Section Heading",
+        "purpose": "Identifies a major panel or section."
+      },
+      "body": {
+        "displayName": "Working Text",
+        "purpose": "Carries interface copy, measurements, and currency."
+      },
+      "label": {
+        "displayName": "Field Label",
+        "purpose": "Identifies an input or control."
+      },
+      "button": {
+        "displayName": "Action Label",
+        "purpose": "Names a button action."
+      },
+      "letterhead-script": {
+        "displayName": "Quotation Descriptor",
+        "purpose": "Sets the Fabrication Studio descriptor below the company name."
+      }
+    },
+    "shadows": [
+      {
+        "name": "dialog",
+        "value": "0 15px 35px #0a242a26",
+        "purpose": "Raises a modal dialog above the workspace."
+      },
+      {
+        "name": "toast",
+        "value": "0 8px 28px #10242a20",
+        "purpose": "Raises feedback above the workspace."
+      }
+    ],
+    "motion": [
+      {
+        "name": "button-state",
+        "value": "170ms",
+        "purpose": "Transitions button color, border, and background with reduced-motion support."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-rail",
+        "value": "1250px"
+      },
+      {
+        "name": "designer-density",
+        "value": "1170px"
+      },
+      {
+        "name": "designer-pane-chooser",
+        "value": "1030px"
+      },
+      {
+        "name": "rail-drawer",
+        "value": "900px"
+      },
+      {
+        "name": "quotation-stack",
+        "value": "870px"
+      },
+      {
+        "name": "designer-bottom-sheet",
+        "value": "640px"
+      },
+      {
+        "name": "compact-shell",
+        "value": "620px"
+      },
+      {
+        "name": "compact-quotation",
+        "value": "580px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action uses the theme’s action blue.",
+      "html": "<button type=\"button\" class=\"ds-button-primary\">Preview quotation</button>",
+      "css": ".ds-button-primary { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; padding: 7px 12px; border: 1px solid; border-radius: 7px; white-space: nowrap; font: 750 13px/1.48 var(--font-sans, \"Manrope Variable\", \"Segoe UI\", Arial, sans-serif); cursor: pointer; background: var(--accent, #0d5fa6); border-color: var(--accent, #0d5fa6); color: var(--accent-ink, #fff); transition: background-color 170ms, border-color 170ms, color 170ms; } .ds-button-primary:hover:not(:disabled) { background: var(--accent-strong, #084b86); border-color: var(--accent-strong, #084b86); } .ds-button-primary:focus-visible { outline: 2px solid var(--accent, #0d5fa6); outline-offset: 3px; } .ds-button-primary:disabled { opacity: .52; cursor: default; } @media (prefers-reduced-motion: reduce) { .ds-button-primary { transition: none; } }"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "The bordered secondary action sits on the panel surface.",
+      "html": "<button type=\"button\" class=\"ds-button-secondary\">Print</button>",
+      "css": ".ds-button-secondary { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; padding: 7px 12px; border: 1px solid; border-radius: 7px; white-space: nowrap; font: 750 13px/1.48 var(--font-sans, \"Manrope Variable\", \"Segoe UI\", Arial, sans-serif); cursor: pointer; background: var(--surface, #fff); border-color: var(--border, oklch(88% .015 245)); color: var(--text, oklch(20% .04 255)); transition: background-color 170ms, border-color 170ms, color 170ms; } .ds-button-secondary:hover:not(:disabled) { background: var(--soft, #f5f8fc); border-color: var(--muted, oklch(50% .03 255)); } .ds-button-secondary:focus-visible { outline: 2px solid var(--accent, #0d5fa6); outline-offset: 3px; } .ds-button-secondary:disabled { opacity: .52; cursor: default; } @media (prefers-reduced-motion: reduce) { .ds-button-secondary { transition: none; } }"
+    },
+    {
+      "name": "Ghost button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "The transparent button supports a nearby action.",
+      "html": "<button type=\"button\" class=\"ds-button-ghost\">Edit project</button>",
+      "css": ".ds-button-ghost { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; padding: 7px 12px; border: 1px solid; border-radius: 7px; white-space: nowrap; font: 750 13px/1.48 var(--font-sans, \"Manrope Variable\", \"Segoe UI\", Arial, sans-serif); cursor: pointer; background: transparent; border-color: transparent; color: var(--text, oklch(20% .04 255)); transition: background-color 170ms, border-color 170ms, color 170ms; } .ds-button-ghost:hover:not(:disabled) { background: var(--soft, #f5f8fc); } .ds-button-ghost:focus-visible { outline: 2px solid var(--accent, #0d5fa6); outline-offset: 3px; } .ds-button-ghost:disabled { opacity: .52; cursor: default; } @media (prefers-reduced-motion: reduce) { .ds-button-ghost { transition: none; } }"
+    },
+    {
+      "name": "Text field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "The compact label sits above the field and keeps its place while editing.",
+      "html": "<label class=\"ds-field\">Project name<input class=\"ds-field-input\" value=\"Residential openings\"></label>",
+      "css": ".ds-field { display: grid; justify-items: start; gap: 5px; color: var(--muted, oklch(50% .03 255)); font: 750 12px/1.48 var(--font-sans, \"Manrope Variable\", \"Segoe UI\", Arial, sans-serif); } .ds-field-input { min-width: 0; width: min(100%, 210px); min-height: 37px; box-sizing: border-box; border: 1px solid var(--border, oklch(88% .015 245)); border-radius: 7px; padding: 8px 10px; background: var(--surface, #fff); color: var(--text, oklch(20% .04 255)); font: 500 14px/1.48 var(--font-sans, \"Manrope Variable\", \"Segoe UI\", Arial, sans-serif); } .ds-field-input:focus { border-color: var(--accent, #0d5fa6); } .ds-field-input:focus-visible { outline: 2px solid var(--accent, #0d5fa6); outline-offset: 3px; } .ds-field-input[aria-invalid=true] { border-color: var(--danger, #a7352d); }"
+    },
+    {
+      "name": "Status label",
+      "kind": "chip",
+      "refersTo": "status-draft",
+      "description": "A short label identifies project state.",
+      "html": "<span class=\"ds-status\">Draft</span>",
+      "css": ".ds-status { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--accent-soft, #e7f2fd); border-radius: 5px; background: var(--accent-soft, #e7f2fd); color: var(--accent, #0d5fa6); white-space: nowrap; font: 800 11px/1.48 var(--font-sans, \"Manrope Variable\", \"Segoe UI\", Arial, sans-serif); }"
+    },
+    {
+      "name": "Project navigation",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "A navy tile and highlighted icon identify the current section.",
+      "html": "<nav class=\"ds-navigation\" aria-label=\"Workspace\"><button type=\"button\" class=\"ds-nav-link\" aria-current=\"page\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\"><path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg>Projects</button></nav>",
+      "css": ".ds-navigation { display: grid; width: 172px; padding: 10px; background: var(--graphite, oklch(17% .045 258)); } .ds-nav-link { display: flex; align-items: center; gap: 11px; height: 41px; padding: 0 10px; border: 1px solid transparent; border-radius: 6px; color: #cfdeee; background: transparent; text-align: left; font: 700 13px/1.48 var(--font-sans, \"Manrope Variable\", \"Segoe UI\", Arial, sans-serif); cursor: pointer; } .ds-nav-link:hover { background: var(--brand-ink-panel, oklch(23% .06 258)); color: #fff; } .ds-nav-link[aria-current] { background: #173653; border-color: #2d5173; color: #f4f9ff; } .ds-nav-link[aria-current] svg { color: #a2d7ff; } .ds-nav-link:focus-visible { outline: 2px solid var(--accent, #0d5fa6); outline-offset: 3px; }"
+    },
+    {
+      "name": "Workspace panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "A bordered panel keeps related project figures together.",
+      "html": "<section class=\"ds-panel\"><header class=\"ds-panel-header\">Estimate summary</header><div class=\"ds-panel-row\"><span>Opening quantity</span><strong>2</strong></div></section>",
+      "css": ".ds-panel { width: min(100%, 220px); background: var(--surface, #fff); border: 1px solid var(--border, oklch(88% .015 245)); border-radius: var(--radius, 8px); color: var(--text, oklch(20% .04 255)); font: 500 13px/1.48 var(--font-sans, \"Manrope Variable\", \"Segoe UI\", Arial, sans-serif); font-variant-numeric: tabular-nums; } .ds-panel-header { padding: 16px 17px; font: 750 17px/1.35 var(--font-display, \"Montserrat Variable\", \"Manrope Variable\", sans-serif); letter-spacing: -.024em; } .ds-panel-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 13px; border-top: 1px solid var(--line, #e2e9f1); }"
+    },
+    {
+      "name": "Drawing stage",
+      "kind": "custom",
+      "refersTo": "drawing-stage",
+      "description": "The grid and pane selection frame the dimensioned elevation.",
+      "html": "<div class=\"ds-drawing\"><strong class=\"ds-drawing-tag\">W-01</strong><svg class=\"ds-elevation\" role=\"img\" aria-label=\"An elevation with two panels, one selected\" viewBox=\"0 0 130 90\"><path class=\"ds-elevation-frame\" d=\"M15 22h100v52H15z M65 22v52 M16 14h98 M16 11v6 M114 11v6\"/><path class=\"ds-elevation-selected\" d=\"M18 25h44v46H18z\"/></svg></div>",
+      "css": ".ds-drawing { --ds-major: color-mix(in srgb, var(--muted, oklch(50% .03 255)) 15%, transparent); --ds-minor: color-mix(in srgb, var(--muted, oklch(50% .03 255)) 7%, transparent); min-width: 180px; padding: 12px; background-color: var(--canvas, #edf3f8); background-image: linear-gradient(var(--ds-major) 1px, transparent 1px), linear-gradient(90deg, var(--ds-major) 1px, transparent 1px), linear-gradient(var(--ds-minor) 1px, transparent 1px), linear-gradient(90deg, var(--ds-minor) 1px, transparent 1px); background-size: 84px 84px, 84px 84px, 21px 21px, 21px 21px; color: var(--text, oklch(20% .04 255)); } .ds-drawing-tag { display: block; font: 850 14px/1.48 var(--font-sans, \"Manrope Variable\", \"Segoe UI\", Arial, sans-serif); } .ds-elevation { display: block; margin-inline: auto; width: 150px; } .ds-elevation-frame { fill: none; stroke: var(--draft-ink, #285377); } .ds-elevation-selected { fill: var(--draft-selected, #c8e1f4); stroke: var(--brand-blue, oklch(62% .19 250)); stroke-width: 1.4; }"
+    },
+    {
+      "name": "Quotation letterhead",
+      "kind": "custom",
+      "refersTo": "quotation",
+      "description": "A blue rule and the three brand type families identify the white document.",
+      "html": "<article class=\"ds-quotation\"><header class=\"ds-letterhead\"><div class=\"ds-letterhead-identity\"><img class=\"ds-letterhead-mark\" src=\"/brand/manalo-glass-logo.png\" width=\"519\" height=\"342\" alt=\"\"><div><strong class=\"ds-letterhead-company\">Manalo Glass</strong><span class=\"ds-letterhead-script\">Fabrication Studio</span></div></div><div class=\"ds-letterhead-id\"><strong class=\"ds-letterhead-title\">Quotation</strong><small>MG-001 · Revision 1</small></div></header></article>",
+      "css": ".ds-quotation { min-width: 200px; padding: 27px 28px; border: 1px solid #d6e0ea; border-radius: var(--radius, 8px); background: #fff; color: #162538; font: 500 12px/1.48 var(--font-sans, \"Manrope Variable\", \"Segoe UI\", Arial, sans-serif); } .ds-letterhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 13px 20px; flex-wrap: wrap; padding-bottom: 15px; border-bottom: 2px solid #0d5fa6; } .ds-letterhead-company { display: block; font: 770 19px/1.22 var(--font-display, \"Montserrat Variable\", \"Manrope Variable\", sans-serif); letter-spacing: -.03em; } .ds-letterhead-script { display: block; margin-top: 4px; color: #0d5fa6; font: 400 18px/1 var(--font-script, Allura, cursive); } .ds-letterhead-title { display: block; margin-bottom: 6px; font: 730 25px/1 var(--font-display, \"Montserrat Variable\", \"Manrope Variable\", sans-serif); letter-spacing: -.025em; } .ds-letterhead-id { text-align: right; color: #162538; } .ds-letterhead-id small { font-size: 11px; color: #4f6175; } .ds-letterhead-identity { display: flex; align-items: flex-start; gap: 10px; } .ds-letterhead-mark { display: block; width: 58px; height: auto; object-fit: contain; flex: none; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "An architectural drafting desk",
+    "overview": "The opening elevation anchors the work. A navy project rail, indexed openings, a dimensioned drawing, and a contextual inspector give estimators stable places to look as they move from drafting to material lists and quotations. Aligned technical labels and light dividers carry the same order across the workspace and customer documents.\n\nThe studio carries the official Manalo Glass identity through its logo, favicon, colors, and type families. The logo appears in the desktop rail, mobile header, shop entry, and the quotation’s default letterhead. Source assets are stored at `public/brand/manalo-glass-logo.png` and `src/app/icon.png`. [Official Manalo Glass website](https://manaloglasspalawan.com/)",
+    "keyCharacteristics": [
+      "Navy navigation and cool, neutral work surfaces.",
+      "Blue actions and selection states.",
+      "Dimension lines and tabular figures for opening sizes, quantities, and prices.",
+      "A white quotation with a compact Manalo Glass letterhead."
+    ],
+    "rules": [
+      {
+        "name": "The Status Color Rule",
+        "body": "Use the error color with a readable message for invalid inputs and save failures. Use text and shape to reinforce active tabs, the selected opening, and the current navigation entry.",
+        "section": "colors"
+      },
+      {
+        "name": "The Numeric Alignment Rule",
+        "body": "Use tabular figures for measurements and currency. Align comparable prices and amounts to the right.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do preserve the proportions and colors of the official artwork.",
+      "Do use the action-blue token and theme-specific focus treatment for controls.",
+      "Do keep the quotation legible on white paper in either workspace theme.",
+      "Do reserve Allura for the quotation’s “Fabrication Studio” descriptor."
+    ],
+    "donts": []
+  }
+}
