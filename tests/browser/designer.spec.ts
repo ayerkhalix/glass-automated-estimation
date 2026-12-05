@@ -1,5 +1,30 @@
 import { expect, test } from "@playwright/test";
 
+test("sliding preview moves only the movable sash and leaves the estimate unchanged", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const stage = page.getByRole("region", { name: "Elevation workspace" });
+  const preview = stage.getByRole("button", { name: "Sliding sash preview" });
+  const properties = page.getByRole("complementary", { name: "Designer properties" });
+  const estimate = properties.getByText("Item material estimate").locator("..").locator("strong");
+  await properties.getByText("Tracks and arrangement", { exact: true }).click();
+  await properties.getByRole("combobox", { name: "Panel arrangement" }).selectOption("left-fixed");
+  const before = await estimate.innerText();
+  await preview.press("Enter");
+  await expect(preview).toHaveAttribute("aria-pressed", "true");
+  const sash = stage.locator("[data-sash-open]");
+  await expect(sash).toHaveCount(1);
+  await expect(sash).toHaveAttribute("data-pane-motion", "left");
+  expect(await sash.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m41)).toBeLessThan(0);
+  await expect(estimate).toHaveText(before);
+  await preview.press("Enter");
+  await expect(sash).toHaveCount(0);
+  await preview.click();
+  await page.reload();
+  await expect(preview).toHaveAttribute("aria-pressed", "false");
+  await expect(stage.locator("[data-pane-motion='fixed']")).toHaveCount(1);
+});
+
 test("elevation dimensions update immediately and survive display-unit changes", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");

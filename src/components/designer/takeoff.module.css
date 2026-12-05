@@ -4,8 +4,8 @@
   min-width: 0;
   color: var(--text);
   background: var(--surface);
-  border-top: 1px solid var(--border);
-  border-radius: 0 0 var(--radius, 8px) var(--radius, 8px);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
   font-variant-numeric: tabular-nums;
 }
 
@@ -18,7 +18,8 @@
   align-items: center;
   gap: 8px;
   min-height: 52px;
-  padding: 6px 12px;
+  padding: 8px 14px;
+  border-radius: var(--panel-radius);
   list-style: none;
   background: var(--surface);
   cursor: pointer;
@@ -29,6 +30,7 @@
 .summaryIcon, .chevron { color: var(--accent); flex: none; }
 .chevron { transition: transform 160ms ease; }
 .takeoff[open] .chevron { transform: rotate(180deg); }
+.takeoff[open] .summary { border-radius: var(--panel-radius) var(--panel-radius) 0 0; background: var(--soft); }
 .summaryTitle, .summaryTotal { display: grid; line-height: 1.3; }
 .summaryTitle strong { font-size: 13px; font-weight: 790; }
 .summaryTitle small, .summaryTotal small { color: var(--muted); font-size: 10.5px; }

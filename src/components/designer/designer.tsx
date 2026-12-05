@@ -1,10 +1,11 @@
 "use client";
 
 import {
-  Columns2, Copy, Equal, Hand, List, Maximize, Minus, MousePointer2, Plus, Redo2, Rows2, SlidersHorizontal, Undo2, X,
+  Columns2, Copy, Equal, Hand, List, Maximize, Minus, MousePointer2, PanelLeftOpen, Plus, Redo2, Rows2, SlidersHorizontal, Undo2, X,
 } from "lucide-react";
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { formatLength, layout } from "../../domain/geometry";
+import { resolveSlidingArrangement } from "../../domain/fabrication-options";
 import type { Cell, Estimate, Item, Project, ProjectPatch, Settings, Split, Unit } from "../../domain/model";
 import { duplicateItem } from "../../domain/transactions";
 import { Elevation, InteractiveElevation } from "./elevation";
@@ -94,6 +95,7 @@ function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onEditMate
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const [message, setMessage] = useState("");
+  const [openSash, setOpenSash] = useState<string>();
   const svgRef = useRef<SVGSVGElement>(null);
   const drawingRef = useRef<SVGGElement>(null);
   const widthRef = useRef<HTMLInputElement>(null);
@@ -108,9 +110,14 @@ function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onEditMate
   const selected = findNode(item.scene, selections[item.id] ?? "") ?? firstCell(item.scene);
   const geometry = layout(item, project.materials);
   const itemIssue = estimate.problems.find((problem) => problem.itemId === item.id);
+  const sliding = !geometry.problems.length && selected.kind === "cell" && selected.type === "Sliding"
+    ? resolveSlidingArrangement(selected.series ?? item.series, selected.panels, selected.options) : undefined;
+  const sashKey = sliding ? `${item.id}:${selected.id}:${sliding.id}` : undefined;
+  const previewOpen = sashKey !== undefined && openSash === sashKey;
 
   function select(nodeId: string) {
     setSelections((current) => ({ ...current, [item.id]: nodeId }));
+    if (nodeId !== selected.id) setOpenSash(undefined);
     setMessage("");
   }
 
@@ -136,6 +143,7 @@ function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onEditMate
 
   function chooseItem(itemId: string) {
     onSelect(itemId);
+    setOpenSash(undefined);
     changePanel(null);
     setMessage("");
     fit();
@@ -148,6 +156,7 @@ function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onEditMate
   }
 
   function replace(next: Item) {
+    setOpenSash(undefined);
     onUpdate((current) => ({ ...current, items: current.items.map((candidate) => candidate.id === next.id ? next : candidate) }));
   }
 
@@ -399,12 +408,16 @@ function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onEditMate
         </div>
         <div className={styles.drawingStage}>
           <div className={styles.drawingTitle}>
-            <span className={styles.sheetLabel}>Front elevation</span>
             <strong>{item.tag} <span>{item.location || item.description}</span></strong>
+            <span className={styles.sheetLabel}>Front elevation</span>
           </div>
+          {sashKey && <button type="button" className={`${styles.outlineButton} ${styles.sashPreview}`} aria-pressed={previewOpen}
+            aria-label="Sliding sash preview" onClick={() => setOpenSash(previewOpen ? undefined : sashKey)}>
+            <PanelLeftOpen size={15} /> {previewOpen ? "Close sash" : "Preview slide"}
+          </button>}
           <div className={styles.drawingViewport} data-pan={panTool}>
             <InteractiveElevation item={item} materials={project.materials} unit={unit} precision={settings.fraction} zoom={zoom} pan={pan}
-              selected={selected.id} onSelect={select} svgRef={svgRef} drawingRef={drawingRef}
+              selected={selected.id} openSash={previewOpen} onSelect={select} svgRef={svgRef} drawingRef={drawingRef}
               onDividerDown={dividerDown} onDividerKey={dividerKey} onDimension={readOnly ? undefined : focusDimension}
               onPreviewDimension={readOnly ? undefined : (axis, value) => applyDimension(axis, value, true)}
               onCommitDimension={readOnly ? undefined : applyDimension}
@@ -424,7 +437,7 @@ function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onEditMate
         <footer className={styles.drawingStatus}>
           {message || geometry.problems[0] || itemIssue
             ? <span className={styles.fieldError} role="status">{message || geometry.problems[0]?.message || itemIssue?.message}</span>
-            : <><span className={styles.statusDot} /> <span>{selected.kind === "split" ? "Divider centerline selected" : `${selected.type} panel selected`}</span></>}
+            : <><span className={styles.statusDot} /> <span>{previewOpen ? "Sliding direction preview" : selected.kind === "split" ? "Divider centerline selected" : `${selected.type} panel selected`}</span></>}
         </footer>
       </section>
       <aside ref={propertiesPane} id="designer-properties" className={styles.inspector} aria-label="Designer properties">

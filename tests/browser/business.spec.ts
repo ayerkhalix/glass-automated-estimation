@@ -17,6 +17,40 @@ async function savedSample(page: Page) {
   }, workspaceKey);
 }
 
+test("sheet playback follows saved cuts, supports keyboard scrubbing, and keeps all cuts in print", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await openTab(page, "Cutting Plans");
+  await page.getByRole("button", { name: "Generate cutting plan" }).click();
+  await page.getByRole("button", { name: /^Glass\s+\d+$/ }).click();
+  const sheet = page.locator(".biz-sheet-record").first();
+  const markers = sheet.locator(".biz-cut-marker");
+  const slider = sheet.getByRole("slider", { name: "Cut step" });
+  await expect.poll(async () => Boolean((await savedSample(page))?.plan)).toBe(true);
+  const savedPlan = (await savedSample(page))!.plan!;
+  const stock = savedPlan.sheets.find(({ category }) => category === "Glass")!;
+  expect(stock.cuts.length).toBeGreaterThan(1);
+  await expect(markers).toHaveCount(stock.cuts.length);
+  await sheet.getByRole("button", { name: "Play cuts", exact: true }).click();
+  await expect(slider).toHaveValue("2");
+  await sheet.getByRole("button", { name: "Pause cuts", exact: true }).click();
+  await slider.press("Home");
+  await slider.press("ArrowRight");
+  await expect(slider).toHaveValue("1");
+  await expect(markers.first()).toHaveAttribute("data-cut-state", "active");
+  const cut = stock.cuts[0];
+  const scale = 760 / Math.max(stock.width, stock.length);
+  const coordinate = await markers.first().locator("line").first().getAttribute(cut.axis === "x" ? "x1" : "y1");
+  expect(Number(coordinate)).toBeCloseTo(cut.at * scale, 4);
+  await expect(markers.nth(1)).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  await expect(markers.nth(1)).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
+  await sheet.getByRole("button", { name: "Show all cuts", exact: true }).click();
+  await expect(markers.nth(1)).toBeVisible();
+  expect((await savedSample(page))!.plan).toEqual(savedPlan);
+});
+
 test("scoped stock plans gate quotation pricing while issued revisions and deposits stay intact", async ({ page }) => {
   await page.goto("/");
   await openTab(page, "Items");

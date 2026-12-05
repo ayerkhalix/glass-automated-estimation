@@ -22,6 +22,7 @@ type CanvasEdit = { axis: Axis; value: string; initial: string; x: number; y: nu
 export type ElevationProps = { item: Item; materials?: Material[]; compact?: boolean; unit?: Unit; className?: string };
 type InteractiveProps = {
   selected?: string;
+  openSash?: boolean;
   drawingRef: Ref<SVGGElement>;
   onSelect: (id: string) => void;
   onDividerDown: (event: PointerEvent<SVGGElement>, id: string) => void;
@@ -144,6 +145,16 @@ function CellDrawing({ cell, box, index, compact, selected, fallback, meshId, gl
   const panelWidth = Math.max(0, (width - rim) / count);
   const hasSash = paneType !== "Fixed";
   const separatorCount = paneType === "Screen" ? 0 : Math.min(8, Math.max(0, cell.decorative ?? 0));
+  const panes = Array.from({ length: count }, (_, panel) => {
+    const motion = arrangement?.motions[panel];
+    const direction = cell.options?.arrangement && motion && motion !== "Fixed" ? (motion === "Left" ? "left" : "right")
+      : cell.opening === "Both" ? (panel < count / 2 ? "right" : "left") : cell.opening === "Left" ? "left" : "right";
+    return { panel, motion, direction } as const;
+  });
+  const movingPane = arrangement && interactive ? panes.find(({ panel, motion, direction }) =>
+    motion !== "Fixed" && (direction === "left" ? panel > 0 : panel < count - 1)) : undefined;
+  const opened = Boolean(selected && interactive?.openSash && movingPane);
+  const stack = movingPane ? [...panes.filter((pane) => pane !== movingPane), movingPane] : panes;
 
   return (
     <g
@@ -163,16 +174,22 @@ function CellDrawing({ cell, box, index, compact, selected, fallback, meshId, gl
         <rect {...hitBox} fill={fill}/>
         <ProfileFrame box={hitBox} face={insertFace} finish={cell.finish ?? fallback} corner={frame.corner} patternId={meshId}/>
       </>}
-      <rect x={x} y={y} width={width} height={height} fill={fill}
+      <rect x={x} y={y} width={width} height={height} fill={opened ? "var(--canvas)" : fill} className={inksStyles.glassBed}
         stroke={selected ? "var(--brand-blue)" : "var(--draft-outline)"} strokeWidth={selected ? 1.4 : 0.65} />
+      {!compact && !opened && <rect x={x} y={y} width={width} height={height} fill={`url(#${meshId}-light)`} pointerEvents="none" />}
       {cell.type === "Screen" && <rect x={x} y={y} width={width} height={height} fill={`url(#${meshId})`} />}
-      {hasSash && Array.from({ length: count }, (_, panel) => {
+      {hasSash && stack.map(({ panel, motion, direction }) => {
         const paneX = x + rim / 2 + panel * panelWidth;
-        const motion = arrangement?.motions[panel];
-        const direction = cell.options?.arrangement && motion && motion !== "Fixed" ? motion === "Right" ? "right" : "left"
-          : cell.opening === "Both" ? (panel < count / 2 ? "right" : "left") : cell.opening === "Left" ? "left" : "right";
+        const moved = opened && panel === movingPane?.panel;
+        const travel = Math.max(0, panelWidth - rim) * (direction === "right" ? 1 : -1);
         return (
-          <g key={panel} data-pane-motion={paneType === "Sliding" ? motion === "Fixed" ? "fixed" : direction : undefined}>
+          <g key={panel} data-pane-motion={paneType === "Sliding" ? motion === "Fixed" ? "fixed" : direction : undefined}
+            data-sash-open={moved || undefined} className={panel === movingPane?.panel ? inksStyles.slidingSash : undefined}
+            style={moved ? { transform: `translateX(${travel}px)` } : undefined}>
+            {movingPane && <>
+              <rect x={paneX} y={y + rim / 2} width={panelWidth} height={Math.max(0, height - rim)} fill={fill} />
+              <rect x={paneX} y={y + rim / 2} width={panelWidth} height={Math.max(0, height - rim)} fill={`url(#${meshId}-light)`} />
+            </>}
             <rect x={paneX} y={y + rim / 2} width={Math.max(0, panelWidth)} height={Math.max(0, height - rim)}
               fill="none" stroke={inks.edge} strokeWidth={1.1} />
             <rect x={paneX + rim / 3} y={y + rim * 0.82} width={Math.max(0, panelWidth - rim * 0.66)}
@@ -270,6 +287,11 @@ function Drawing({ item, materials, box, scale, compact, unit, precision, intera
         <pattern id={`${meshId}-metal`} width="9" height="6" patternUnits="userSpaceOnUse">
           <path d="M0 1h9M0 4h9" fill="none" stroke={finishInks.Silver.highlight} strokeWidth=".45" opacity=".68"/>
         </pattern>
+        <linearGradient id={`${meshId}-light`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="white" stopOpacity=".32" />
+          <stop offset="58%" stopColor="white" stopOpacity="0" />
+          <stop offset="100%" stopColor="#19547f" stopOpacity=".08" />
+        </linearGradient>
       </defs>
       <rect x={box.x} y={box.y} width={box.width} height={box.height} fill="var(--draft-glass)" />
       {scene.cells.map((placement, index) => {
@@ -352,7 +374,7 @@ export function Elevation({ item, materials = [], compact = false, unit = "mm", 
 
 export function InteractiveElevation({
   item, materials = [], unit = "mm", precision, zoom, pan, svgRef, drawingRef, selected, onSelect, onDividerDown,
-  onDividerKey, onDimension, onPreviewDimension, onCommitDimension, onCancelDimension, onStageDown, onStageMove, onStageUp, className,
+  onDividerKey, onDimension, onPreviewDimension, onCommitDimension, onCancelDimension, onStageDown, onStageMove, onStageUp, className, openSash,
 }: DrawingProps) {
   const meshId = useId();
   const editorDescription = useId();
@@ -408,7 +430,7 @@ export function InteractiveElevation({
       <g ref={drawingRef} transform={`translate(${widthOfStage / 2 + pan.x} ${heightOfStage / 2 + pan.y}) scale(${zoom}) translate(${-widthOfStage / 2} ${-heightOfStage / 2})`}
         data-origin-x={box.x} data-origin-y={box.y} data-mm-scale={scale}>
         <Drawing item={item} materials={materials} box={box} scale={scale} compact={false} unit={unit} precision={precision} meshId={meshId}
-          interactive={{ selected, drawingRef, onSelect, onDividerDown, onDividerKey, onDimension: onCommitDimension || onDimension ? beginEdit : undefined }} />
+          interactive={{ selected, openSash, drawingRef, onSelect, onDividerDown, onDividerKey, onDimension: onCommitDimension || onDimension ? beginEdit : undefined }} />
       </g>
     </svg>
     {activeEdit && (

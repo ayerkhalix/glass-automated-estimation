@@ -36,3 +36,9 @@
   background:var(--danger-soft);
   color:var(--danger);
 }
+.slidingSash {
+  transition: transform 440ms var(--ease-out);
+}
+.glassBed {
+  transition: fill 240ms ease-out, stroke var(--motion-quick);
+}

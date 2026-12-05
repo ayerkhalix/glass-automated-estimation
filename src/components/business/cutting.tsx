@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
-import { CircleCheck, Grid2X2, Layers, Minus, Plus, Ruler, Scissors, TriangleAlert } from "lucide-react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { CircleCheck, Grid2X2, Layers, Minus, Pause, Play, Plus, RotateCcw, Ruler, Scissors, TriangleAlert, X } from "lucide-react";
 import { fingerprint, generatePlan } from "../../domain/engine";
 import { miterAngleLabel } from "../../domain/fabrication-options";
 import { roundMm } from "../../domain/geometry";
@@ -9,6 +9,7 @@ import { money, number, type Bar, type CuttingPlan, type CuttingSettings, type S
 import { DemoNotice, EmptyState, PrintButton, ProblemNotice, ScopePicker, ViewHeading, briefDate, physicalSize, selectedItems, type BusinessProps } from "./common";
 
 type CutCategory = "Aluminum" | "Glass" | "Screen";
+type CutPlayback = { sheetId: string; step: number; playing: boolean };
 const tabIcons = { Aluminum: Ruler, Glass: Layers, Screen: Grid2X2 };
 const cutColors = ["#c8e1f4", "#d8e4f2", "#e4e3e0", "#dae3eb", "#cbd8e8"];
 const area = (value: number) => `${number(value / 1_000_000, 3)} m²`;
@@ -104,7 +105,7 @@ function AluminumReport({ plan, settings }: { plan: CuttingPlan; settings: Busin
   </>;
 }
 
-function SheetDiagram({ sheet, showCuts }: { sheet: Sheet; showCuts: boolean }) {
+function SheetDiagram({ sheet, showCuts, step }: { sheet: Sheet; showCuts: boolean; step?: number }) {
   const factor = 760 / Math.max(sheet.length, sheet.width);
   const diagramWidth = Math.max(1, sheet.length * factor);
   const diagramHeight = Math.max(1, sheet.width * factor);
@@ -125,7 +126,7 @@ function SheetDiagram({ sheet, showCuts }: { sheet: Sheet; showCuts: boolean }) 
         {width > 18 && height > 14 && <text x={x + width / 2} y={y + height / 2 + 4} textAnchor="middle" className="biz-diagram-text">{width > 67 ? `${index + 1} · ${piece.tag}` : index + 1}</text>}
       </g>;
     })}
-    {showCuts && sheet.cuts.map((cut, index) => {
+    {sheet.cuts.map((cut, index) => {
       const fixed = cut.at * factor;
       const from = cut.from * factor;
       const to = cut.to * factor;
@@ -133,8 +134,13 @@ function SheetDiagram({ sheet, showCuts }: { sheet: Sheet; showCuts: boolean }) 
       const inset = Math.min(9, Math.abs(to - from) / 2);
       const x = isX ? fixed : from + inset;
       const y = isX ? from + inset : fixed;
-      return <g key={index} className="biz-cut-marker">
-        <line x1={isX ? fixed : from} x2={isX ? fixed : to} y1={isX ? from : fixed} y2={isX ? to : fixed} stroke="#8e4831" strokeWidth="1.2" strokeDasharray="4 3" />
+      const position = index + 1;
+      const state = !showCuts || step !== undefined && position > step ? "pending"
+        : position === step ? "active" : step !== undefined ? "completed" : "overview";
+      const line = { x1: isX ? fixed : from, x2: isX ? fixed : to, y1: isX ? from : fixed, y2: isX ? to : fixed };
+      return <g key={index} className="biz-cut-marker" data-cut-state={state}>
+        <line {...line} stroke="#8e4831" strokeWidth="1.2" strokeDasharray="4 3" />
+        {state === "active" && <line {...line} pathLength={1} className="biz-cut-trace" />}
         <circle cx={x} cy={y} r="7" fill="#8e4831" /><text x={x} y={y + 3} fontSize="9" textAnchor="middle" fill="white">{index + 1}</text>
       </g>;
     })}
@@ -149,9 +155,55 @@ function CutInstructions({ sheet }: { sheet: Sheet }) {
   </>;
 }
 
+function PlaybackControls({ sheet, playback, onChange }: {
+  sheet: Sheet; playback: CutPlayback | null; onChange: (playback: CutPlayback | null) => void;
+}) {
+  const count = sheet.cuts.length;
+  if (!count) return null;
+  const step = playback?.step ?? 0;
+  const cut = step > 0 ? sheet.cuts[step - 1] : null;
+  const replay = step >= count && !playback?.playing;
+  const Icon = playback?.playing ? Pause : replay ? RotateCcw : Play;
+  const description = cut ? `Cut ${step} of ${count} · ${cut.axis.toUpperCase()} at ${extent(cut.at)}` : `${count} cuts`;
+
+  return <div className="biz-playback biz-no-print" role="group" aria-label={`${sheet.material} cut playback`}>
+    <button className="btn btn-small" type="button" onClick={() => onChange({
+      sheetId: sheet.id, step: replay || !step ? 1 : step, playing: !playback?.playing,
+    })}><Icon size={14} /> {playback?.playing ? "Pause cuts" : replay ? "Replay cuts" : "Play cuts"}</button>
+    <div className="biz-playback-track">
+      <span aria-live={playback?.playing ? "off" : "polite"}>{description}</span>
+      <input type="range" min={0} max={count} value={step} aria-label="Cut step"
+        aria-valuetext={step ? description : "Before the first cut"}
+        onChange={(event) => onChange({ sheetId: sheet.id, step: Number(event.currentTarget.value), playing: false })} />
+    </div>
+    {playback && <button className="btn btn-ghost biz-icon-btn" type="button" title="Show all cuts"
+      aria-label="Show all cuts" onClick={() => onChange(null)}><X size={16} /></button>}
+  </div>;
+}
+
 function SheetReport({ sheets, category, currency }: { sheets: Sheet[]; category: CutCategory; currency: BusinessProps["settings"]["currency"] }) {
   const [zoom, setZoom] = useState(100);
   const [showCuts, setShowCuts] = useState(true);
+  const [playback, setPlayback] = useState<CutPlayback | null>(null);
+  const activeCount = sheets.find((sheet) => sheet.id === playback?.sheetId)?.cuts.length ?? 0;
+  useEffect(() => {
+    if (!playback?.playing || !activeCount) return;
+    function pauseWhileHidden() {
+      if (document.hidden) setPlayback((current) => current ? { ...current, playing: false } : null);
+    }
+    const timer = window.setTimeout(() => {
+      setPlayback((current) => {
+        if (current !== playback) return current;
+        const end = playback.step >= activeCount;
+        return { ...playback, step: end ? activeCount : playback.step + 1, playing: !end };
+      });
+    }, 950);
+    document.addEventListener("visibilitychange", pauseWhileHidden);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", pauseWhileHidden);
+    };
+  }, [activeCount, playback]);
   const sums = sheets.reduce((total, sheet) => ({
     used: total.used + sheet.used, purchased: total.purchased + sheet.purchased,
     cost: total.cost + sheet.cost, leftovers: total.leftovers + sheet.leftovers.reduce((sum, piece) => sum + piece.length * piece.width, 0),
@@ -167,7 +219,10 @@ function SheetReport({ sheets, category, currency }: { sheets: Sheet[]; category
       ["Purchase cost", money(sums.cost, currency)], ["Utilization", utilization(sums.used, sums.purchased)],
     ]} />
     <div className="biz-toolbar biz-no-print">
-      <label className="biz-check"><input type="checkbox" checked={showCuts} onChange={(event) => setShowCuts(event.currentTarget.checked)} /> Show guillotine cut sequence</label>
+      <label className="biz-check"><input type="checkbox" checked={showCuts} onChange={(event) => {
+        setShowCuts(event.currentTarget.checked);
+        setPlayback(null);
+      }} /> Show guillotine cut sequence</label>
       <div className="biz-actions">
         <button type="button" className="btn biz-icon-btn" aria-label="Zoom out cutting layout" onClick={() => setZoom((value) => value - 25)} disabled={zoom <= 75}><Minus size={15} /></button>
         <span className="biz-zoom-label">{zoom}%</span>
@@ -175,22 +230,26 @@ function SheetReport({ sheets, category, currency }: { sheets: Sheet[]; category
         <button type="button" className="btn btn-ghost" onClick={() => setZoom(100)} disabled={zoom === 100}>Fit to view</button>
       </div>
     </div>
-    <div className="biz-sheet-grid">{sheets.map((sheet, index) => <article className="biz-panel biz-sheet-record" key={sheet.id}>
-      <div className="biz-panel-bar"><div><strong>{sheet.form === "roll" ? "Roll section" : "Sheet"} {index + 1}</strong><small> · {sheet.material}</small></div>
-        <span className="muted">{physicalSize(sheet.length, sheet.width)}</span></div>
-      <div className="biz-sheet-viewport" role="region" tabIndex={0} aria-label={`${sheet.material} cutting layout ${index + 1}`}>
-        <div className="biz-sheet-art" style={{ width: `${zoom}%` }}><SheetDiagram sheet={sheet} showCuts={showCuts} /></div>
-      </div>
-      <div className="biz-sheet-detail">
-        <ol className="biz-piece-key" aria-label="Placed pieces">{sheet.placements.map((piece, step) => <li key={piece.id}><b>{step + 1}</b>
-          <span>{piece.tag} · {physicalSize(piece.length, piece.width)}{piece.rotated ? " · rotated" : ""}</span><small className="biz-print-only">{piece.id}</small>
-        </li>)}</ol>
-        <details className="biz-cut-steps biz-no-print"><summary>Piece IDs</summary><ol>{sheet.placements.map((piece) => <li key={piece.id}>{piece.id}</li>)}</ol></details>
-        <details className="biz-cut-steps biz-no-print"><summary>Cut instructions ({sheet.cuts.length})</summary><CutInstructions sheet={sheet} /></details>
-        <div className="biz-cut-steps biz-print-only"><strong>Cut instructions ({sheet.cuts.length})</strong><CutInstructions sheet={sheet} /></div>
-        <p className="biz-stock-detail">{area(sheet.used)} used · {utilization(sheet.used, sheet.purchased)} utilized · {money(sheet.cost, currency)}</p>
-      </div>
-    </article>)}</div>
+    <div className="biz-sheet-grid">{sheets.map((sheet, index) => {
+      const active = playback?.sheetId === sheet.id ? playback : null;
+      return <article className="biz-panel biz-sheet-record" key={sheet.id}>
+        <div className="biz-panel-bar"><div><strong>{sheet.form === "roll" ? "Roll section" : "Sheet"} {index + 1}</strong><small> · {sheet.material}</small></div>
+          <span className="muted">{physicalSize(sheet.length, sheet.width)}</span></div>
+        {showCuts && <PlaybackControls sheet={sheet} playback={active} onChange={setPlayback} />}
+        <div className="biz-sheet-viewport" role="region" tabIndex={0} aria-label={`${sheet.material} cutting layout ${index + 1}`}>
+          <div className="biz-sheet-art" style={{ width: `${zoom}%` }}><SheetDiagram sheet={sheet} showCuts={showCuts} step={active?.step} /></div>
+        </div>
+        <div className="biz-sheet-detail">
+          <ol className="biz-piece-key" aria-label="Placed pieces">{sheet.placements.map((piece, step) => <li key={piece.id}><b>{step + 1}</b>
+            <span>{piece.tag} · {physicalSize(piece.length, piece.width)}{piece.rotated ? " · rotated" : ""}</span><small className="biz-print-only">{piece.id}</small>
+          </li>)}</ol>
+          <details className="biz-cut-steps biz-no-print"><summary>Piece IDs</summary><ol>{sheet.placements.map((piece) => <li key={piece.id}>{piece.id}</li>)}</ol></details>
+          <details className="biz-cut-steps biz-no-print"><summary>Cut instructions ({sheet.cuts.length})</summary><CutInstructions sheet={sheet} /></details>
+          <div className="biz-cut-steps biz-print-only"><strong>Cut instructions ({sheet.cuts.length})</strong><CutInstructions sheet={sheet} /></div>
+          <p className="biz-stock-detail">{area(sheet.used)} used · {utilization(sheet.used, sheet.purchased)} utilized · {money(sheet.cost, currency)}</p>
+        </div>
+      </article>;
+    })}</div>
   </>;
 }
 
@@ -240,7 +299,7 @@ export function CuttingView(props: BusinessProps) {
       </header>
       {plan && isCurrent ? <>
         <ProblemNotice problems={plan.problems} label="Pieces requiring attention" />
-        {category === "Aluminum" ? <AluminumReport plan={plan} settings={settings} /> : <SheetReport key={category} sheets={sheets} category={category} currency={settings.currency} />}
+        {category === "Aluminum" ? <AluminumReport plan={plan} settings={settings} /> : <SheetReport key={`${category}:${plan.created}`} sheets={sheets} category={category} currency={settings.currency} />}
       </> : <EmptyState title={plan ? "This scope needs a new plan" : "Generate your first cutting plan"}>
         <p>{plan ? "The openings, stock settings, or scope changed since this plan was generated." : "Use the current bill of materials to calculate bars, sheets, and roll sections."}</p>
       </EmptyState>}
