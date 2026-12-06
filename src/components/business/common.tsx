@@ -2,8 +2,9 @@
 
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { AlertTriangle, ArrowUpRight, CircleAlert, Printer } from "lucide-react";
-import { number, type Customer, type Estimate, type Material, type Problem, type Project, type ProjectPatch, type Settings } from "../../domain/model";
+import { number, type Customer, type Estimate, type Item, type Material, type Problem, type Project, type ProjectPatch, type Settings } from "../../domain/model";
 import { formatLength } from "../../domain/geometry";
+import { Elevation } from "../designer/elevation";
 
 export type BusinessProps = {
   project: Project;
@@ -23,6 +24,17 @@ export type BusinessProps = {
   catalog?: Material[];
   onCutting?: () => void;
 };
+
+export function ReportElevations({ items, materials, settings }: { items: Item[]; materials: Material[]; settings: Settings }) {
+  if (!items.length) return null;
+  return <details className="biz-panel biz-report-elevations">
+    <summary>Opening elevations ({items.length})</summary>
+    <div className="biz-elevation-strip">{items.map((item) => <figure key={item.id}>
+      <Elevation item={item} materials={materials} compact />
+      <figcaption><strong>{item.tag}</strong><Size width={item.width} height={item.height} settings={settings} /></figcaption>
+    </figure>)}</div>
+  </details>;
+}
 
 export function ViewHeading({ title, children, caption }: { title: string; children?: ReactNode; caption?: string }) {
   return <header className="biz-view-heading">

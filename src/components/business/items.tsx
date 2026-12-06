@@ -65,7 +65,7 @@ export function ItemsView(props: BusinessProps) {
     <ViewHeading title="Item schedule" caption={`${project.items.length} ${project.items.length === 1 ? "opening" : "openings"} in this project`}>
       <button type="button" className="btn" onClick={() => {
         const last = project.items.at(-1);
-        if (last) copy(last);
+        if (last) { copy(last); onDesign(); }
       }} disabled={readOnly || !project.items.length}><Copy size={15} /> Copy last item</button>
       <button type="button" className="btn btn-primary" onClick={onAdd} disabled={readOnly}><Plus size={16} /> Add item</button>
     </ViewHeading>
@@ -81,16 +81,17 @@ export function ItemsView(props: BusinessProps) {
             <thead><tr>
               {onSelectionChange && <th className="biz-check-col"><input type="checkbox" aria-label="Mark all items for estimate or cutting scope" checked={scope.length === project.items.length} onChange={(event) => onSelectionChange(event.currentTarget.checked ? project.items.map((item) => item.id) : [])} /></th>}
               <th>Tag / elevation</th><th>Series / configuration</th><th>Location</th><th>Opening size</th><th className="biz-num">Qty</th><th>Finish / glass</th>
-              <th className="biz-num">Materials total</th><th className="biz-num">Suggested unit</th><th className="biz-num">Offered unit</th><th className="biz-num">Line total</th>
+              <th className="biz-num">Materials total</th><th className="biz-num">Calculated per set</th><th className="biz-num">Offered price</th><th className="biz-num">Quote line total</th>
             </tr></thead>
             <tbody>{project.items.map((item) => {
               const priced = quoteLines.get(item.id);
               const hasMaterials = !invalid.has(undefined) && !invalid.has(item.id);
               const hasPrice = priced && hasMaterials && !priceInvalid.has(item.id);
+              const offered = item.offeredTotal ?? item.offered;
               return <tr key={item.id} className={selectedId === item.id ? "biz-selected" : undefined}>
                 {onSelectionChange && <td className="biz-check-col"><input type="checkbox" aria-label={`Mark ${item.tag} for estimate or cutting scope`} checked={scope.includes(item.id)} onChange={(event) => onSelectionChange(event.currentTarget.checked ? [...scope, item.id] : scope.filter((key) => key !== item.id))} /></td>}
-                <td><button type="button" className="biz-item-cell" aria-pressed={selectedId === item.id} onClick={() => onSelect(item.id)}>
-                  <span className="biz-thumb"><Elevation item={item} materials={project.materials} compact /></span>
+                <td><button type="button" className="biz-item-cell" aria-label={item.tag} aria-pressed={selectedId === item.id} onClick={() => onSelect(item.id)}>
+                  <span className="biz-thumb" aria-hidden="true"><Elevation item={item} materials={project.materials} compact /></span>
                   <strong>{item.tag}</strong>
                 </button></td>
                 <td><strong>{item.series}</strong><small>{configuration(item.scene)}</small></td>
@@ -99,8 +100,8 @@ export function ItemsView(props: BusinessProps) {
                 <td>{item.finish}<small>{item.glass}</small></td>
                 <td className="biz-num">{hasMaterials ? money(estimate.byItem[item.id] ?? 0, settings.currency) : "—"}</td>
                 <td className="biz-num">{hasPrice ? money(priced.suggested, settings.currency) : "—"}</td>
-                <td className="biz-num">{item.offered === undefined ? "—" : money(item.offered, settings.currency)}</td>
-                <td className="biz-num"><strong>{hasPrice ? money(priced.total, settings.currency) : "—"}</strong></td>
+                <td className="biz-num">{offered === undefined ? "—" : <>{money(offered, settings.currency)}<small>{item.offeredTotal === undefined ? "per set" : "line offer"}</small></>}</td>
+                <td className="biz-num"><strong>{priced && (hasPrice || offered !== undefined) ? money(priced.total, settings.currency) : "—"}</strong></td>
               </tr>;
             })}</tbody>
           </table>
@@ -136,7 +137,12 @@ export function ItemsView(props: BusinessProps) {
           <CommitField label="Offered unit price" value={editing.offered === undefined ? "" : (editing.offered / 100).toFixed(2)} suffix="PHP" onCommit={(value) => {
             const offered = value.trim() ? parsePesos(value) : undefined;
             if (offered === null) return "Enter a peso amount, or leave blank for the suggested price.";
-            update(editing, { offered });
+            update(editing, { offered, ...(offered !== undefined ? { offeredTotal: undefined } : {}) });
+          }} />
+          <CommitField label="Offered line total" value={editing.offeredTotal === undefined ? "" : (editing.offeredTotal / 100).toFixed(2)} suffix="PHP" onCommit={(value) => {
+            const offeredTotal = value.trim() ? parsePesos(value) : undefined;
+            if (offeredTotal === null) return "Enter a peso amount for all sets on this line, or leave blank.";
+            update(editing, { offeredTotal, ...(offeredTotal !== undefined ? { offered: undefined } : {}) });
           }} />
         </div>
       </div>}

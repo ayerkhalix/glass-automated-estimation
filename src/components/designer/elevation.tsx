@@ -2,7 +2,7 @@
 
 import { useId, useState, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { formatLength, layout, parseLength } from "../../domain/geometry";
-import { frameSpec, hasInsertFrame, resolveSlidingArrangement } from "../../domain/fabrication-options";
+import { frameSpec, frenchGridDimensions, hasInsertFrame, resolveSlidingArrangement } from "../../domain/fabrication-options";
 import type { Cell, Finish, Item, Material, Series, Unit } from "../../domain/model";
 import styles from "./designer.module.css";
 import inksStyles from "./elevation.module.css";
@@ -23,6 +23,7 @@ export type ElevationProps = { item: Item; materials?: Material[]; compact?: boo
 type InteractiveProps = {
   selected?: string;
   openSash?: boolean;
+  bottomInspection?: { x: number; width: number };
   drawingRef: Ref<SVGGElement>;
   onSelect: (id: string) => void;
   onDividerDown: (event: PointerEvent<SVGGElement>, id: string) => void;
@@ -71,14 +72,12 @@ function Arrow({ x, y, direction, size }: { x: number; y: number; direction: "le
   );
 }
 
-function FrenchGrid({ x, y, width, height, bars, ink }: Box & { bars: number; ink: string }) {
-  if (width <= 0 || height <= 0 || bars <= 0) return null;
+function FrenchGrid({ x, y, width, height, columns, rows, ink }: Box & { columns: number; rows: number; ink: string }) {
+  if (width <= 0 || height <= 0 || columns === 1 && rows === 1) return null;
   return (
-    <g fill="none" stroke={ink} strokeWidth={1.25} data-french-grid={bars}>
-      {Array.from({ length: bars }, (_, bar) => {
-        const offset = (bar + 1) / (bars + 1);
-        return <path key={bar} d={`M ${x + width * offset} ${y} v ${height} M ${x} ${y + height * offset} h ${width}`} />;
-      })}
+    <g fill="none" stroke={ink} strokeWidth={1.25} data-french-grid={columns === rows ? columns - 1 : `${columns}x${rows}`}>
+      {Array.from({ length: columns - 1 }, (_, bar) => <path key={`vertical-${bar}`} d={`M ${x + width * (bar + 1) / columns} ${y} v ${height}`} />)}
+      {Array.from({ length: rows - 1 }, (_, bar) => <path key={`horizontal-${bar}`} d={`M ${x} ${y + height * (bar + 1) / rows} h ${width}`} />)}
     </g>
   );
 }
@@ -120,6 +119,18 @@ function SlidingTracks({ box, count, rim, ink }: { box: Box; count: number; rim:
   </g>;
 }
 
+function HingeSymbol({ box, type, opening, inset }: { box: Box; type: Cell["type"]; opening: Cell["opening"]; inset: number }) {
+  const { x, y, width, height } = box;
+  const left = x + inset;
+  const right = x + width - inset;
+  const top = y + inset;
+  const bottom = y + height - inset;
+  const center = y + height / 2;
+  const path = type === "Awning" ? `M${left} ${bottom}L${x + width / 2} ${top}L${right} ${bottom}`
+    : opening === "Right" ? `M${right} ${top}L${left} ${center}L${right} ${bottom}` : `M${left} ${top}L${right} ${center}L${left} ${bottom}`;
+  return <path d={path} fill="none" stroke="var(--draft-ink)" strokeWidth={1} strokeDasharray="4 4" />;
+}
+
 function CellDrawing({ cell, box, index, compact, selected, fallback, meshId, glass, interactive, series, insert, frame, face }: {
   cell: Cell; box: Box; index: number; compact: boolean; selected: boolean; fallback: Finish;
   meshId: string; glass: Item["glass"]; interactive?: InteractiveProps;
@@ -144,7 +155,10 @@ function CellDrawing({ cell, box, index, compact, selected, fallback, meshId, gl
   const name = paneName(index);
   const panelWidth = Math.max(0, (width - rim) / count);
   const hasSash = paneType !== "Fixed";
-  const separatorCount = paneType === "Screen" ? 0 : Math.min(8, Math.max(0, cell.decorative ?? 0));
+  const grid = paneType === "Screen" ? { columns: 1, rows: 1 } : frenchGridDimensions(cell);
+  const columns = Math.min(9, Math.max(1, grid.columns));
+  const rows = Math.min(9, Math.max(1, grid.rows));
+  const sashGrid = cell.referenceGrid;
   const panes = Array.from({ length: count }, (_, panel) => {
     const motion = arrangement?.motions[panel];
     const direction = cell.options?.arrangement && motion && motion !== "Fixed" ? (motion === "Left" ? "left" : "right")
@@ -197,7 +211,7 @@ function CellDrawing({ cell, box, index, compact, selected, fallback, meshId, gl
             {screenPanel === panel && <rect x={paneX + rim} y={y + rim * 1.5} width={Math.max(0, panelWidth - rim * 2)}
               height={Math.max(0, height - rim * 3)} fill={`url(#${meshId})`} data-screen-pane="true"/>}
             <FrenchGrid x={paneX + rim * 0.7} y={y + rim}
-              width={panelWidth - rim * 1.4} height={height - rim * 2} bars={separatorCount} ink={inks.edge} />
+              width={panelWidth - rim * 1.4} height={height - rim * 2} columns={columns} rows={rows} ink={inks.edge} />
             {paneType === "Sliding" && (
               <g color="var(--draft-ink)">
                 {!compact && panelWidth > 27 && <text x={paneX + panelWidth / 2} y={y + height * 0.43} textAnchor="middle"
@@ -211,14 +225,17 @@ function CellDrawing({ cell, box, index, compact, selected, fallback, meshId, gl
         );
       })}
       {paneType === "Sliding" && <SlidingTracks box={box} count={trackCount} rim={rim} ink={inks.edge}/>}
-      {!hasSash && <FrenchGrid x={x + rim} y={y + rim} width={width - rim * 2} height={height - rim * 2} bars={separatorCount} ink={inks.edge} />}
-      {(paneType === "Awning" || paneType === "Casement" || paneType === "Door") &&
-        <path d={paneType === "Awning"
-          ? `M ${x + rim} ${y + height - rim} L ${x + width / 2} ${y + rim} L ${x + width - rim} ${y + height - rim}`
-          : cell.opening === "Right"
-            ? `M ${x + width - rim} ${y + rim} L ${x + rim} ${y + height / 2} L ${x + width - rim} ${y + height - rim}`
-            : `M ${x + rim} ${y + rim} L ${x + width - rim} ${y + height / 2} L ${x + rim} ${y + height - rim}`}
-          fill="none" stroke="var(--draft-ink)" strokeWidth={1} strokeDasharray="4 4" />}
+      {!hasSash && <FrenchGrid x={x + rim} y={y + rim} width={width - rim * 2} height={height - rim * 2} columns={columns} rows={rows} ink={inks.edge} />}
+      {(paneType === "Awning" || paneType === "Casement" || paneType === "Door") && (sashGrid ? <g data-reference-sash-grid={`${sashGrid.columns}x${sashGrid.rows}`}>
+        <FrenchGrid x={x + rim / 2} y={y + rim / 2} width={width - rim} height={height - rim} columns={sashGrid.columns} rows={sashGrid.rows} ink={inks.edge} />
+        {Array.from({ length: sashGrid.columns * sashGrid.rows }, (_, index) => {
+          const paneWidth = (width - rim) / sashGrid.columns;
+          const paneHeight = (height - rim) / sashGrid.rows;
+          return <HingeSymbol key={index} box={{ x: x + rim / 2 + index % sashGrid.columns * paneWidth,
+            y: y + rim / 2 + Math.floor(index / sashGrid.columns) * paneHeight, width: paneWidth, height: paneHeight }}
+            type={paneType} opening={cell.opening} inset={Math.min(rim, paneWidth / 4, paneHeight / 4)} />;
+        })}
+      </g> : <HingeSymbol box={box} type={paneType} opening={cell.opening} inset={rim} />)}
       {paneType === "Door" && <path d={`M ${x + (cell.opening === "Right" ? rim * 1.5 : width - rim * 1.5 - 8)} ${y + height / 2} h 8`}
         fill="none" stroke={inks.edge} strokeLinecap="round" strokeWidth={2.5} />}
       {paneType === "Fixed" && !compact && width > 36 && height > 33 && (
@@ -308,6 +325,9 @@ function Drawing({ item, materials, box, scale, compact, unit, precision, intera
           box={{ x: box.x + physical.x * scale, y: box.y + physical.y * scale, width: Math.max(0, physical.width * scale), height: Math.max(0, physical.height * scale) }}/>;
       })}
       <ProfileFrame box={box} face={rim} finish={outerFinish} corner={outer.corner} patternId={meshId}/>
+      {interactive?.bottomInspection && <path pointerEvents="none" data-frame-inspection="bottom"
+        d={`M${box.x + interactive.bottomInspection.x * scale} ${box.y + box.height - rim / 2}h${interactive.bottomInspection.width * scale}`}
+        stroke="var(--brand-sky)" strokeWidth={Math.max(2, rim * .65)} strokeDasharray="7 2" />}
       {scene.dividers.map(({ split, x, y, width, height, position, thickness }) => {
         const vertical = split.axis === "vertical";
         const startX = box.x + (vertical ? position : x) * scale;
@@ -374,7 +394,7 @@ export function Elevation({ item, materials = [], compact = false, unit = "mm", 
 
 export function InteractiveElevation({
   item, materials = [], unit = "mm", precision, zoom, pan, svgRef, drawingRef, selected, onSelect, onDividerDown,
-  onDividerKey, onDimension, onPreviewDimension, onCommitDimension, onCancelDimension, onStageDown, onStageMove, onStageUp, className, openSash,
+  onDividerKey, onDimension, onPreviewDimension, onCommitDimension, onCancelDimension, onStageDown, onStageMove, onStageUp, className, openSash, bottomInspection,
 }: DrawingProps) {
   const meshId = useId();
   const editorDescription = useId();
@@ -430,7 +450,7 @@ export function InteractiveElevation({
       <g ref={drawingRef} transform={`translate(${widthOfStage / 2 + pan.x} ${heightOfStage / 2 + pan.y}) scale(${zoom}) translate(${-widthOfStage / 2} ${-heightOfStage / 2})`}
         data-origin-x={box.x} data-origin-y={box.y} data-mm-scale={scale}>
         <Drawing item={item} materials={materials} box={box} scale={scale} compact={false} unit={unit} precision={precision} meshId={meshId}
-          interactive={{ selected, openSash, drawingRef, onSelect, onDividerDown, onDividerKey, onDimension: onCommitDimension || onDimension ? beginEdit : undefined }} />
+          interactive={{ selected, openSash, bottomInspection, drawingRef, onSelect, onDividerDown, onDividerKey, onDimension: onCommitDimension || onDimension ? beginEdit : undefined }} />
       </g>
     </svg>
     {activeEdit && (

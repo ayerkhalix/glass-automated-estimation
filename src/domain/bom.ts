@@ -1,4 +1,4 @@
-import { availableCorners, demoAssemblyAllowances, frameProfiles, frameSpec, hardwareOptions, hardwareRole, hasFixedStops, hasInsertFrame, legacyFrameFace, meshOptions, miterAngleLabel, resolveSlidingArrangement, trackOptions, tripleTrackFace, tripleTrackProfiles, type HardwareField } from "./fabrication-options";
+import { availableCorners, demoAssemblyAllowances, frameProfiles, frameSpec, frenchGridDimensions, hardwareOptions, hardwareRole, hasFixedStops, hasInsertFrame, legacyFrameFace, meshOptions, miterAngleLabel, resolveSlidingArrangement, trackOptions, tripleTrackFace, tripleTrackProfiles, type HardwareField } from "./fabrication-options";
 import { layout, millimetersPerFoot, roundMm, type CellPlacement } from "./geometry";
 import type { Category, Finish, FrameOptions, Item, Material, MaterialLine, PanelType, Problem, Project, Rule, Series } from "./model";
 import { halfUp, validCents } from "./pricing";
@@ -25,6 +25,8 @@ export function buildBOM(project: Project, items: Item[]): { lines: MaterialLine
 
   for (const item of items) {
     const report = (message: string) => problems.push({ itemId: item.id, tag: item.tag, message });
+    if (item.fabricationHold) { report(item.fabricationHold); continue; }
+    if (item.referenceGlass) { report(`${item.referenceGlass} requires a verified glass SKU, stock size and priced material.`); continue; }
     if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > maximumItemQuantity) {
       report(`Quantity must be a whole number from 1 to ${maximumItemQuantity}.`);
       continue;
@@ -80,6 +82,8 @@ export function buildBOM(project: Project, items: Item[]): { lines: MaterialLine
       const { cell } = placement;
       const finish = cell.finish ?? item.finish;
       const insert = hasInsertFrame(item, cell);
+      if (cell.fabricationHold) report(cell.fabricationHold);
+      else if (cell.referenceGrid) report("A shared-frame sash grid needs its own verified fabrication rule.");
       const options = cell.options;
       const tracks = cell.type === "Sliding" ? options?.tracks : undefined;
       const arrangement = cell.type === "Sliding" ? resolveSlidingArrangement(series, cell.panels, options) : undefined;
@@ -259,14 +263,16 @@ export function buildBOM(project: Project, items: Item[]): { lines: MaterialLine
           profile(`${key}.fixed-stops-vertical`, series, finish, "Fixed stop", fixed * 2, fixedHeight, rule, "Two vertical stops at each fixed pane height", "90°");
           profile(`${key}.fixed-stops-horizontal`, series, finish, "Fixed stop", fixed * 2, fixedWidth, rule, "Two horizontal stops at each fixed pane width", "90°");
         }
-        const decorative = cell.decorative ?? 0;
-        if (!Number.isInteger(decorative) || decorative < 0 || decorative > maximumDecorativeBars) {
-          report(`Choose up to ${maximumDecorativeBars} decorative bars per panel.`);
-        } else if (decorative) {
-          profile(`${key}.deco-vertical`, series, finish, "Decorative bar", decorative * moving, paneHeight, rule, "Vertical surface-applied bars at the glass cut height", "90°");
-          profile(`${key}.deco-horizontal`, series, finish, "Decorative bar", decorative * moving, paneWidth, rule, "Horizontal surface-applied bars at the glass cut width", "90°");
-          profile(`${key}.fixed-deco-vertical`, series, finish, "Decorative bar", decorative * fixed, fixedHeight, rule, "Vertical surface-applied bars at the fixed glass cut height", "90°");
-          profile(`${key}.fixed-deco-horizontal`, series, finish, "Decorative bar", decorative * fixed, fixedWidth, rule, "Horizontal surface-applied bars at the fixed glass cut width", "90°");
+        const { columns, rows } = frenchGridDimensions(cell);
+        const vertical = columns - 1;
+        const horizontal = rows - 1;
+        if (![vertical, horizontal].every((count) => Number.isInteger(count) && count >= 0 && count <= maximumDecorativeBars)) {
+          report(`Choose up to ${maximumDecorativeBars} decorative bars in either direction.`);
+        } else if (vertical || horizontal) {
+          profile(`${key}.deco-vertical`, series, finish, "Decorative bar", vertical * moving, paneHeight, rule, "Vertical surface-applied bars at the glass cut height", "90°");
+          profile(`${key}.deco-horizontal`, series, finish, "Decorative bar", horizontal * moving, paneWidth, rule, "Horizontal surface-applied bars at the glass cut width", "90°");
+          profile(`${key}.fixed-deco-vertical`, series, finish, "Decorative bar", vertical * fixed, fixedHeight, rule, "Vertical surface-applied bars at the fixed glass cut height", "90°");
+          profile(`${key}.fixed-deco-horizontal`, series, finish, "Decorative bar", horizontal * fixed, fixedWidth, rule, "Horizontal surface-applied bars at the fixed glass cut width", "90°");
         }
       }
       if (accessoryScreen && accessoryScreenRule) {

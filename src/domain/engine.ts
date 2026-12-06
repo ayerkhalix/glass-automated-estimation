@@ -21,7 +21,7 @@ function stableJson(value: unknown): string {
 export function fingerprint(project: Project, cuttingSettings: CuttingSettings, items: Item[] = project.items): string {
   const pieces = [...items].sort((a, b) => a.id.localeCompare(b.id)).map(item => ({
     id: item.id, tag: item.tag, series: item.series, finish: item.finish, glass: item.glass, width: item.width,
-    height: item.height, quantity: item.quantity, scene: item.scene, ruleVersion: item.ruleVersion, frame: item.frame,
+    height: item.height, quantity: item.quantity, scene: item.scene, ruleVersion: item.ruleVersion, frame: item.frame, fabricationHold: item.fabricationHold, referenceGlass: item.referenceGlass,
   }));
   const data = stableJson({ project: project.id, pieces, cuttingSettings, materials: project.materials, rules: project.rules });
   let hash = 0xcbf29ce484222325n;
@@ -120,9 +120,8 @@ export function estimate(project: Project, items: Item[] = project.items, cuttin
   return { lines, byItem, byCategory, base, problems };
 }
 
-export function quoteTotals(project: Project, cuttingSettings: CuttingSettings): QuoteTotals {
+export function quoteTotals(project: Project, cuttingSettings: CuttingSettings, calculated = estimate(project, project.items, cuttingSettings)): QuoteTotals {
   const { pricing } = project;
-  const calculated = estimate(project, project.items, cuttingSettings);
   const problems = [...calculated.problems];
   const validPercent = (percent: number, max = 1000) => Number.isFinite(percent) && percent >= 0 && percent <= max;
   if (![pricing.contingency, pricing.fabrication, pricing.markup].every(value => validPercent(value))) {
@@ -150,8 +149,12 @@ export function quoteTotals(project: Project, cuttingSettings: CuttingSettings):
     if (item.offered !== undefined && !validCents(item.offered)) {
       problems.push({ itemId: item.id, tag: item.tag, message: "Enter a valid offered unit price or clear the override." });
     }
-    const unit = validCents(item.offered) ? item.offered : suggested;
-    return { item, base, suggested, unit, total: quantity * unit };
+    if (item.offeredTotal !== undefined && !validCents(item.offeredTotal)) {
+      problems.push({ itemId: item.id, tag: item.tag, message: "Enter a valid offered line total or clear the override." });
+    }
+    const lineOffer = quantity && validCents(item.offeredTotal) ? item.offeredTotal : undefined;
+    const unit = lineOffer !== undefined ? halfUp(BigInt(lineOffer), BigInt(quantity)) : validCents(item.offered) ? item.offered : suggested;
+    return { item, base, suggested, unit, total: lineOffer ?? quantity * unit };
   });
   let subtotal = lines.reduce((sum, line) => sum + line.total, 0);
   if (!Number.isSafeInteger(subtotal) || subtotal > Number.MAX_SAFE_INTEGER / 3) {

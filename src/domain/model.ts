@@ -27,12 +27,12 @@ export type PanelOptions = {
   bracket?: string;
   screen?: string;
 };
-export type Cell = { id: string; kind: "cell"; type: PanelType; opening: Opening; series?: Series; finish?: Finish; glass?: Glass; decorative?: number; panels?: 2 | 3 | 4; mesh?: string; frame?: FrameOptions; options?: PanelOptions };
+export type Cell = { id: string; kind: "cell"; type: PanelType; opening: Opening; series?: Series; finish?: Finish; glass?: Glass; decorative?: number; frenchGrid?: { columns: number; rows: number }; referenceGrid?: { columns: number; rows: number }; panels?: 2 | 3 | 4; mesh?: string; frame?: FrameOptions; options?: PanelOptions; fabricationHold?: string };
 export type Split = { id: string; kind: "split"; axis: "vertical" | "horizontal"; ratio: number; first: Scene; second: Scene };
 export type Scene = Cell | Split;
 export type Item = {
   id: string; tag: string; location: string; description: string; series: Series; finish: Finish; glass: Glass;
-  width: number; height: number; quantity: number; scene: Scene; offered?: number; ruleVersion?: string; frame?: FrameOptions;
+  width: number; height: number; quantity: number; scene: Scene; offered?: number; offeredTotal?: number; ruleVersion?: string; frame?: FrameOptions; fabricationHold?: string; referenceGlass?: "Reflective Clear 6 mm";
 };
 export type Material = {
   id: string; code: string; name: string; category: Category; supplier: string; series?: Series;
@@ -53,6 +53,7 @@ export type Customer = { id: string; name: string; email: string; phone: string;
 export type Pricing = {
   contingency: number; fabrication: number; markup: number; discountMode: "fixed" | "percent";
   discount: number; chargeLabel: string; charge: number; tax: number; validity: number; terms: string;
+  showLayouts?: boolean;
   policies: Record<Category, Policy>;
 };
 export type CuttingSettings = { kerf: number; startTrim: number; endTrim: number; reusable: number; glassTrim: number; glassAllowance: number; meshTrim: number; meshAllowance: number; kerfMode: "between" | "separate" };

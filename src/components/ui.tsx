@@ -8,14 +8,14 @@ export function Mark({ className = "brand-mark" }: { className?: string }) {
   return <Image src="/brand/manalo-glass-logo.png" alt="" width={519} height={342} className={className} loading="eager" unoptimized/>;
 }
 
-export function Dialog({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+export function Dialog({ title, children, onClose, className = "" }: { title: string; children: ReactNode; onClose: () => void; className?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
     return () => element?.close();
   }, []);
-  return <dialog ref={dialog} className="app-dialog" aria-label={title} onCancel={onClose}>
+  return <dialog ref={dialog} className={`app-dialog ${className}`} aria-label={title} onCancel={onClose}>
     <header className="dialog-heading"><h2>{title}</h2><button type="button" className="btn btn-ghost icon-btn" aria-label="Close dialog" onClick={onClose}><X size={18}/></button></header>
     {children}
   </dialog>;

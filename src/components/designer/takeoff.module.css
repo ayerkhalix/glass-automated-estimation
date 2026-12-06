@@ -38,6 +38,12 @@
 .summaryTotal strong { color: var(--accent); font-size: 13px; }
 
 .details { border-top: 1px solid var(--border); }
+.markup { padding: 9px 12px; border-top: 1px solid var(--line); background: var(--soft); }
+.markup dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(123px, 1fr)); gap: 8px 12px; margin: 0; }
+.markup dt, .markup p { color: var(--muted); font-size: 11px; }
+.markup dd { margin: 2px 0 0; font-size: 13px; font-weight: 760; }
+.markup dl > div:last-child dd { color: var(--accent); }
+.markup p { margin: 6px 0 0; }
 .controls {
   display: flex;
   align-items: center;

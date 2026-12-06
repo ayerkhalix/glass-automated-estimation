@@ -46,17 +46,13 @@ test("new customer through project, estimate, recosted print and deposit", async
     return current?.customers.find((customer) => customer.id === project?.customerId)?.name;
   }).toBe(customerName);
   await page.getByRole("button", { name: "Add item", exact: true }).click();
-  const series = page.getByRole("combobox", { name: "Series", exact: true });
-  const panelType = page.getByRole("combobox", { name: "Panel type", exact: true });
-  await expect(series).toHaveValue("Tubular");
-  await expect(panelType).toHaveValue("Fixed");
-  await series.selectOption("798");
-  await panelType.selectOption("Sliding");
+  await page.getByRole("button", { name: "798 Series sliding window, 2 tracks · 2 panels", exact: true }).click();
+  await page.getByRole("button", { name: "Advanced designer", exact: true }).click();
   await page.getByRole("combobox", { name: "Panel count", exact: true }).selectOption("3");
   await expect(page.getByRole("button", { name: "Panel A, Sliding", exact: true }).getByText("A3", { exact: true })).toBeVisible();
-  await expect.poll(async () => (await savedProject(page))?.items[0]?.description).toBe("3-panel sliding");
-  await series.selectOption("Tubular");
-  await panelType.selectOption("Fixed");
+  await page.getByRole("button", { name: "Change design", exact: true }).click();
+  await page.getByRole("button", { name: "Tubular Frames", exact: true }).click();
+  await page.getByRole("button", { name: "Tubular fixed frame, 1 fixed pane", exact: true }).click();
   const drawing = page.locator('svg[aria-label="Editable elevation of W-01"]');
   await expect(drawing).toBeVisible();
   const beforeDrawing = await drawing.innerHTML();
@@ -73,6 +69,7 @@ test("new customer through project, estimate, recosted print and deposit", async
   await center.fill("720"); await center.press("Enter");
   await expect(drawing.getByRole("button", { name: "Move vertical divider" })).toBeVisible();
   expect(await drawing.innerHTML()).not.toBe(beforeDrawing);
+  await page.getByRole("button", { name: "Save item", exact: true }).click();
   await expect.poll(async () => (await savedProject(page))?.items[0]).toMatchObject({
     width: 1500, height: 1050, finish: "Black", glass: "Tinted 6 mm", quantity: 2, scene: { kind: "split", ratio: 0.48 },
   });
@@ -168,6 +165,7 @@ test("390 px designer and estimate remain within the viewport", async ({ page })
   await expect(page.locator(".topbar-mobile-brand").getByText(companyName, { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Elevation workspace" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.getByRole("button", { name: "Advanced designer", exact: true }).click();
   mkdirSync(review, { recursive: true });
   await page.screenshot({ path: `${review}/mobile.png`, fullPage: true, animations: "disabled" });
   await page.getByRole("button", { name: "Properties", exact: true }).click();

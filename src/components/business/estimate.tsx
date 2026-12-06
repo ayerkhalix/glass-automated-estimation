@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight, ListFilter, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { estimate as calculateEstimate, generatePlan, usesStock } from "../../domain/engine";
 import { categories, money, number, type Category, type Estimate, type Policy, type Pricing, type Project } from "../../domain/model";
-import { CuttingShortcut, DemoNotice, EmptyState, PrintButton, ProblemNotice, ScopePicker, ViewHeading, briefDate, physicalSize, selectedItems, type BusinessProps } from "./common";
+import { CuttingShortcut, DemoNotice, EmptyState, PrintButton, ProblemNotice, ReportElevations, ScopePicker, ViewHeading, briefDate, physicalSize, selectedItems, type BusinessProps } from "./common";
 
 const policyLabels: Record<Policy, string> = { actual: "Measured usage", rounded: "Rounded cut billing", stock: "Whole stock" };
 const policyOptions: Record<Category, Policy[]> = {
@@ -100,6 +100,7 @@ export function EstimateView(props: BusinessProps) {
         {project.demo && <p>Sample project</p>}<DemoNotice />
       </header>
       <ProblemNotice problems={result.problems} />
+      <ReportElevations items={isSelected ? marked : project.items} materials={project.materials} settings={settings} />
       <MaterialTotals result={result} pricing={project.pricing} currency={settings.currency} complete={!result.problems.length} />
       <div className="biz-panel">
         <div className="biz-panel-bar"><div><strong>Bill of materials</strong><small className="muted"> · {formattedScope}</small></div><span className="muted">{visibleLines.length} lines</span></div>

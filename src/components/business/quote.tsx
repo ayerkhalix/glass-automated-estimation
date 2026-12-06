@@ -45,14 +45,14 @@ function QuoteDocument({ quote, sample, draft }: { quote: Quote; sample: boolean
       <div><span>Quotation date</span><strong>{briefDate(quote.date)}</strong><small>Valid for {pricing.validity} days</small></div>
     </div>
     <table className="biz-quote-table">
-      <thead><tr><th colSpan={2}>Opening</th><th className="biz-num">Qty</th><th className="biz-num">Unit price</th><th className="biz-num">Amount</th></tr></thead>
+      <thead><tr><th colSpan={pricing.showLayouts === false ? 1 : 2}>Opening</th><th className="biz-num">Qty</th><th className="biz-num">Unit price</th><th className="biz-num">Amount</th></tr></thead>
       <tbody>{totals.lines.map((line) => <tr key={line.item.id}>
-        <td className="biz-quote-elevation"><Elevation item={line.item} materials={quote.materials} compact /></td>
+        {pricing.showLayouts !== false && <td className="biz-quote-elevation"><Elevation item={line.item} materials={quote.materials} compact /></td>}
         <td><strong>{line.item.tag} · {line.item.description || configuration(line.item.scene)}</strong>
-          <small>{[configuration(line.item.scene), line.item.series, line.item.finish, line.item.glass].join(" · ")}</small>
+          <small>{[configuration(line.item.scene), line.item.series, line.item.finish, line.item.referenceGlass ?? line.item.glass].join(" · ")}</small>
           <small><Size width={line.item.width} height={line.item.height} settings={settings} />{line.item.location ? ` · ${line.item.location}` : ""}</small>
         </td>
-        <td className="biz-num">{line.item.quantity}</td><td className="biz-num">{format(line.unit)}</td><td className="biz-num"><strong>{format(line.total)}</strong></td>
+        <td className="biz-num">{line.item.quantity}</td><td className="biz-num">{line.item.offeredTotal === undefined ? format(line.unit) : "Line offer"}</td><td className="biz-num"><strong>{format(line.total)}</strong></td>
       </tr>)}</tbody>
     </table>
     {totals.lines.length === 0 && <p className="biz-letter-empty">Add an opening to build the quotation.</p>}
@@ -75,7 +75,7 @@ function PricingDetails({ quote, disabled, onPricing }: { quote: Quote; disabled
   const { pricing, totals } = quote;
   const format = (cents: number) => money(cents, quote.settings.currency);
   const amounts = [["Material base", totals.base], ["Contingency", totals.contingency], ["Fabrication", totals.fabrication], ["Markup", totals.markup]] as const;
-  const overrides = totals.lines.filter((line) => line.item.offered !== undefined);
+  const overrides = totals.lines.filter((line) => line.item.offered !== undefined || line.item.offeredTotal !== undefined);
 
   function commitPercent(key: "contingency" | "fabrication" | "markup" | "tax", max: number) {
     return (value: string) => {
@@ -92,9 +92,9 @@ function PricingDetails({ quote, disabled, onPricing }: { quote: Quote; disabled
         {amounts.map(([label, amount]) => <div key={label}><dt>{label}</dt><dd>{format(amount)}</dd></div>)}
         <div><dt>Schedule subtotal</dt><dd>{format(totals.subtotal)}</dd></div>
       </dl>
-      <p className="biz-form-help">Contingency, fabrication, and markup each use the material base. The schedule uses offered unit prices where entered.</p>
-      {overrides.length > 0 && <details className="biz-line-detail"><summary>Offered unit overrides</summary>
-        {overrides.map((line) => <p key={line.item.id}>{line.item.tag} · Suggested {format(line.suggested)} · Offered {format(line.unit)} × {line.item.quantity}</p>)}
+      <p className="biz-form-help">Contingency, fabrication, and markup each use the material base. Offered prices override the calculated selling price.</p>
+      {overrides.length > 0 && <details className="biz-line-detail"><summary>Offered prices</summary>
+        {overrides.map((line) => <p key={line.item.id}>{line.item.tag} · Calculated {format(line.suggested)} per set · {line.item.offeredTotal === undefined ? `Offered ${format(line.unit)} × ${line.item.quantity}` : `Line offer ${format(line.total)}`}</p>)}
       </details>}
       <div className="biz-side-fields">
         <CommitField label="Contingency" value={pricing.contingency} suffix="%" disabled={disabled} onCommit={commitPercent("contingency", 1000)} />
@@ -131,6 +131,7 @@ function PricingDetails({ quote, disabled, onPricing }: { quote: Quote; disabled
         }} />
       </div>
       <p className="biz-form-help">Taxable basis {format(totals.taxable)} · Tax {format(totals.tax)}</p>
+      <label className="biz-check"><input type="checkbox" checked={pricing.showLayouts !== false} disabled={disabled} onChange={(event) => onPricing({ showLayouts: event.currentTarget.checked })} /> Show elevation drawings</label>
       <label className="biz-field"><span>Payment terms</span>
         <textarea className="field" rows={3} maxLength={500} value={pricing.terms} disabled={disabled} onChange={(event) => onPricing({ terms: event.target.value })} />
       </label>

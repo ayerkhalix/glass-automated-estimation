@@ -1,14 +1,18 @@
 "use client";
 
 import {
-  Columns2, Copy, Equal, Hand, List, Maximize, Minus, MousePointer2, PanelLeftOpen, Plus, Redo2, Rows2, SlidersHorizontal, Undo2, X,
+  Columns2, Copy, Equal, Hand, List, ListChecks, Maximize, Minus, MousePointer2, PanelLeftOpen, Plus, Redo2, Rows2, Save, SlidersHorizontal, Undo2, X,
 } from "lucide-react";
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { insertTemplate } from "../../domain/design-templates";
+import { quoteTotals } from "../../domain/engine";
 import { formatLength, layout } from "../../domain/geometry";
-import { resolveSlidingArrangement } from "../../domain/fabrication-options";
-import type { Cell, Estimate, Item, Project, ProjectPatch, Settings, Split, Unit } from "../../domain/model";
+import { hasInsertFrame, resolveSlidingArrangement } from "../../domain/fabrication-options";
+import { money, type Cell, type Estimate, type Item, type Project, type ProjectPatch, type Settings, type Split, type Unit } from "../../domain/model";
 import { duplicateItem } from "../../domain/transactions";
 import { Elevation, InteractiveElevation } from "./elevation";
+import { DesignCatalog } from "./design-catalog";
+import { InsertEditor } from "./insert-editor";
 import { Properties, clearanceDescription } from "./inspector";
 import { designName, equalize, findNode, firstCell, oppositeDividerDistance, positionDivider, splitPanel, updateNode } from "./scene-edit";
 import { DesignerTakeoff } from "./takeoff";
@@ -20,7 +24,15 @@ export type DesignerProps = {
   onUpdate: (patch: ProjectPatch) => void;
   onSelect: (id: string) => void;
   onAdd: () => void;
+  onChangeDesign: () => void;
+  onSave: () => void;
+  onDiscard?: () => void;
+  advanced: boolean;
+  setAdvanced: (advanced: boolean) => void;
+  recentDesigns: string[];
+  onRecentDesign: (id: string) => void;
   onEditMaterials: () => void;
+  onAluminumPolicy: (policy: Project["pricing"]["policies"]["Aluminum"]) => void;
   settings: Settings;
   estimate: Estimate;
   readOnly?: boolean;
@@ -36,11 +48,11 @@ type Drag =
 const emptyHistory: History = { past: [], future: [] };
 const units = { mm: "Millimeters", in: "Decimal inches", fraction: "Fractional inches" } satisfies Record<Unit, string>;
 
-function Tool({ label, children, onClick, disabled, pressed }: {
-  label: string; children: ReactNode; onClick: () => void; disabled?: boolean; pressed?: boolean;
+function Tool({ label, children, onClick, disabled, pressed, text }: {
+  label: string; children: ReactNode; onClick: () => void; disabled?: boolean; pressed?: boolean; text?: string;
 }) {
-  return <button type="button" className={styles.iconButton} aria-label={label} aria-pressed={pressed}
-    title={label} onClick={onClick} disabled={disabled}>{children}</button>;
+  return <button type="button" className={text ? styles.outlineButton : styles.iconButton} aria-label={label} aria-pressed={pressed}
+    title={label} onClick={onClick} disabled={disabled}>{children}{text && <span>{text}</span>}</button>;
 }
 
 function UnitControl({ unit, onChange, mobile = false }: { unit: Unit; onChange: (unit: Unit) => void; mobile?: boolean }) {
@@ -64,7 +76,7 @@ function ItemList({ project, selected, unit, precision, onSelect, onAdd, duplica
     <>
       <header className={styles.panelHeader}>
         <div><h2>Project items <span className={styles.count}>{project.items.length}</span></h2><p>Select an opening to edit</p></div>
-        <Tool label="Add item" disabled={readOnly} onClick={onAdd}><Plus size={17} /></Tool>
+        <Tool label="Add item" text="Add item" disabled={readOnly} onClick={onAdd}><Plus size={15} /></Tool>
       </header>
       <div className={styles.itemList}>
         {project.items.map((candidate) => (
@@ -86,7 +98,8 @@ function ItemList({ project, selected, unit, precision, onSelect, onAdd, duplica
   );
 }
 
-function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onEditMaterials, settings, estimate, readOnly, onInstallFabricationMaterials }: DesignerProps & { item: Item }) {
+function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onChangeDesign, onSave, onDiscard, advanced, setAdvanced,
+  recentDesigns, onRecentDesign, onEditMaterials, onAluminumPolicy, settings, estimate, readOnly, onInstallFabricationMaterials }: DesignerProps & { item: Item }) {
   const [selections, setSelections] = useState<Record<string, string>>({});
   const [histories, setHistories] = useState<Record<string, History>>({});
   const [unitOverride, setUnitOverride] = useState<Unit>();
@@ -96,12 +109,17 @@ function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onEditMate
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const [message, setMessage] = useState("");
   const [openSash, setOpenSash] = useState<string>();
+  const [choosingInsert, setChoosingInsert] = useState(false);
+  const [insertEditor, setInsertEditor] = useState<{ cell: Cell; title: string; templateId?: string }>();
+  const [inspection, setInspection] = useState<string>();
   const svgRef = useRef<SVGSVGElement>(null);
   const drawingRef = useRef<SVGGElement>(null);
   const widthRef = useRef<HTMLInputElement>(null);
   const heightRef = useRef<HTMLInputElement>(null);
   const itemsPane = useRef<HTMLElement>(null);
   const propertiesPane = useRef<HTMLElement>(null);
+  const stagePane = useRef<HTMLElement>(null);
+  const takeoffPane = useRef<HTMLDetailsElement>(null);
   const panelTrigger = useRef<HTMLElement | SVGElement | null>(null);
   const drag = useRef<Drag | null>(null);
   const dimensionEdit = useRef<{ itemId: string; axis: Axis; original: number } | null>(null);
@@ -109,7 +127,10 @@ function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onEditMate
   const history = histories[item.id] ?? emptyHistory;
   const selected = findNode(item.scene, selections[item.id] ?? "") ?? firstCell(item.scene);
   const geometry = layout(item, project.materials);
+  const bottomCell = item.series === "Tubular" && item.scene.kind === "split" ? geometry.cells.find((cell) => cell.id === selected.id && Math.abs(cell.y + cell.height - item.height) < .01) : undefined;
   const itemIssue = estimate.problems.find((problem) => problem.itemId === item.id);
+  const quoteLine = useMemo(() => quoteTotals(project, settings.cutting, estimate).lines.find((line) => line.item.id === item.id), [project, settings.cutting, estimate, item.id]);
+  const selling = quoteLine && !estimate.problems.some((problem) => !problem.itemId || problem.itemId === item.id) ? quoteLine.total : undefined;
   const sliding = !geometry.problems.length && selected.kind === "cell" && selected.type === "Sliding"
     ? resolveSlidingArrangement(selected.series ?? item.series, selected.panels, selected.options) : undefined;
   const sashKey = sliding ? `${item.id}:${selected.id}:${sliding.id}` : undefined;
@@ -117,8 +138,28 @@ function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onEditMate
 
   function select(nodeId: string) {
     setSelections((current) => ({ ...current, [item.id]: nodeId }));
+    setInspection(undefined);
     if (nodeId !== selected.id) setOpenSash(undefined);
     setMessage("");
+  }
+
+  function showTakeoff() {
+    const details = takeoffPane.current;
+    if (!details) return;
+    details.open = true;
+    details.scrollIntoView({ block: "start" });
+    details.querySelector("summary")?.focus({ preventScroll: true });
+  }
+
+  function saveItem() {
+    const invalid = propertiesPane.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? stagePane.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (invalid) {
+      setMessage("Correct the highlighted field before saving the item.");
+      if (advanced) changePanel("properties", false);
+      requestAnimationFrame(() => invalid.focus());
+      return;
+    }
+    onSave();
   }
 
   function fit() {
@@ -375,31 +416,54 @@ function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onEditMate
   }
 
   return (
-    <div className={styles.designer} onKeyDown={shortcuts} data-mobile-panel={mobilePanel ?? "drawing"}>
+    <div className={styles.designer} onKeyDown={shortcuts} data-mobile-panel={advanced ? mobilePanel ?? "drawing" : "drawing"} data-standard={!advanced} data-draft={Boolean(onDiscard)}>
+      <header className={styles.workflowHeader}>
+        <div className={styles.workflowMain}>
+          <div role="group" aria-label="Design workflow" className={styles.workflowModes}>
+            <button type="button" className="btn btn-small" aria-pressed={!advanced} onClick={() => { setAdvanced(false); setPanTool(false); setMobilePanel(null); }}>Standard design</button>
+            <button type="button" className="btn btn-small" aria-pressed={advanced} onClick={() => setAdvanced(true)}>Advanced designer</button>
+          </div>
+          <strong className={styles.workflowName}>{item.description || designName(item.scene)}</strong>
+        </div>
+        <div className={styles.workflowActions}>
+          {!readOnly && <button className="btn btn-small" type="button" onClick={onChangeDesign}>Change design</button>}
+          {onDiscard && <button className="btn btn-small btn-ghost" type="button" onClick={onDiscard}>Discard new item</button>}
+          {!readOnly && <button className="btn btn-small btn-primary" type="button" onClick={saveItem}><Save size={15} /> Save item</button>}
+        </div>
+      </header>
       <div className={styles.mobileChooser}>
-        <button type="button" className={styles.outlineButton} aria-expanded={mobilePanel === "items"} aria-controls="designer-items"
+        {advanced ? <><button type="button" className={styles.outlineButton} aria-expanded={mobilePanel === "items"} aria-controls="designer-items"
           onClick={() => changePanel(mobilePanel === "items" ? null : "items")}><List size={16} /> Items</button>
         <button type="button" className={styles.outlineButton} aria-expanded={mobilePanel === "properties"} aria-controls="designer-properties"
-          onClick={() => changePanel(mobilePanel === "properties" ? null : "properties")}><SlidersHorizontal size={16} /> Properties</button>
+          onClick={() => changePanel(mobilePanel === "properties" ? null : "properties")}><SlidersHorizontal size={16} /> Properties</button></> : <>
+          {!onDiscard && !readOnly && <button type="button" className={styles.outlineButton} onClick={onAdd}><Plus size={16} /> Add item</button>}
+          <button type="button" className={styles.outlineButton} onClick={() => stagePane.current?.scrollIntoView({ block: "start" })}>Preview</button>
+          <button type="button" className={styles.outlineButton} onClick={() => {
+            propertiesPane.current?.scrollIntoView({ block: "start" }); widthRef.current?.focus({ preventScroll: true });
+          }}>Settings</button>
+          <button type="button" className={styles.outlineButton} onClick={showTakeoff}>Materials</button>
+        </>}
         <UnitControl unit={unit} onChange={setUnitOverride} mobile />
       </div>
-      {mobilePanel && <button type="button" className={styles.sheetBackdrop} tabIndex={-1} aria-label="Close designer panel" onClick={() => changePanel(null)} />}
+      {advanced && mobilePanel && <button type="button" className={styles.sheetBackdrop} tabIndex={-1} aria-label="Close designer panel" onClick={() => changePanel(null)} />}
       <aside ref={itemsPane} id="designer-items" className={styles.itemPane} aria-label="Designer items">
         <div className={styles.closeSheet}><Tool label="Close item list" onClick={() => changePanel(null)}><X size={17} /></Tool></div>
         <ItemList project={project} selected={item} unit={unit} precision={settings.fraction} onSelect={chooseItem}
           onAdd={() => { changePanel(null); onAdd(); }} duplicate={duplicate} readOnly={readOnly} />
       </aside>
-      <section className={styles.workspace} aria-label="Elevation workspace">
+      <section ref={stagePane} className={styles.workspace} aria-label="Elevation workspace">
         <div className={styles.toolbar} role="group" aria-label="Designer tools">
+          {!advanced && <button type="button" className={styles.outlineButton} onClick={showTakeoff}><ListChecks size={16} /> View live takeoff</button>}
+          {advanced && <>
           <div className={styles.toolGroup}>
             <Tool label="Select panels" pressed={!panTool} onClick={() => setPanTool(false)}><MousePointer2 size={16} /></Tool>
             <Tool label="Pan drawing" pressed={panTool} onClick={() => setPanTool(true)}><Hand size={16} /></Tool>
           </div>
           <div className={styles.toolGroup}>
-            <Tool label="Add vertical divider" disabled={readOnly || selected.kind !== "cell"} onClick={() => addDivider("vertical")}><Columns2 size={17} /></Tool>
-            <Tool label="Add horizontal divider" disabled={readOnly || selected.kind !== "cell"} onClick={() => addDivider("horizontal")}><Rows2 size={17} /></Tool>
+            <Tool label="Add vertical divider" text="Vertical divider" disabled={readOnly || selected.kind !== "cell"} onClick={() => addDivider("vertical")}><Columns2 size={16} /></Tool>
+            <Tool label="Add horizontal divider" text="Horizontal divider" disabled={readOnly || selected.kind !== "cell"} onClick={() => addDivider("horizontal")}><Rows2 size={16} /></Tool>
             <Tool label="Space dividers equally" disabled={readOnly || !geometry.dividers.length} onClick={applyEqual}><Equal size={17} /></Tool>
-          </div>
+          </div></>}
           <div className={styles.toolGroup}>
             <Tool label="Undo designer change" disabled={readOnly || !history.past.length} onClick={undo}><Undo2 size={17} /></Tool>
             <Tool label="Redo designer change" disabled={readOnly || !history.future.length} onClick={redo}><Redo2 size={17} /></Tool>
@@ -418,6 +482,7 @@ function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onEditMate
           <div className={styles.drawingViewport} data-pan={panTool}>
             <InteractiveElevation item={item} materials={project.materials} unit={unit} precision={settings.fraction} zoom={zoom} pan={pan}
               selected={selected.id} openSash={previewOpen} onSelect={select} svgRef={svgRef} drawingRef={drawingRef}
+              bottomInspection={inspection === bottomCell?.id ? bottomCell : undefined}
               onDividerDown={dividerDown} onDividerKey={dividerKey} onDimension={readOnly ? undefined : focusDimension}
               onPreviewDimension={readOnly ? undefined : (axis, value) => applyDimension(axis, value, true)}
               onCommitDimension={readOnly ? undefined : applyDimension}
@@ -438,17 +503,38 @@ function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onEditMate
           {message || geometry.problems[0] || itemIssue
             ? <span className={styles.fieldError} role="status">{message || geometry.problems[0]?.message || itemIssue?.message}</span>
             : <><span className={styles.statusDot} /> <span>{previewOpen ? "Sliding direction preview" : selected.kind === "split" ? "Divider centerline selected" : `${selected.type} panel selected`}</span></>}
+          {!readOnly && item.series === "Tubular" && item.scene.kind === "split" && selected.kind === "cell" && <button className={styles.textButton} type="button"
+            onClick={() => hasInsertFrame(item, selected) ? setInsertEditor({ cell: selected, title: designName(selected) }) : setChoosingInsert(true)}>
+            {hasInsertFrame(item, selected) ? "Edit insert" : "Choose panel insert"}</button>}
+          {advanced && bottomCell && <button type="button" className={styles.textButton} aria-pressed={inspection === bottomCell.id}
+            onClick={() => setInspection(inspection === bottomCell.id ? undefined : bottomCell.id)}>Inspect lower frame</button>}
+          {selling !== undefined && <strong className={styles.stagePrice} aria-live="polite">{money(selling, settings.currency)} <small>estimated item total</small></strong>}
         </footer>
+        {bottomCell && inspection === bottomCell.id && <p className={styles.memberNotice} role="status">The selected lower member uses a continuous tubular perimeter. Removing a segment needs a verified threshold and frame-joint rule.</p>}
       </section>
       <aside ref={propertiesPane} id="designer-properties" className={styles.inspector} aria-label="Designer properties">
         <div className={styles.closeSheet}><Tool label="Close properties" onClick={() => changePanel(null)}><X size={17} /></Tool></div>
-        <Properties key={item.id} project={project} item={item} selected={selected} unit={unit} settings={settings}
+        <Properties key={item.id} project={project} item={item} selected={selected} unit={unit} settings={settings} standard={!advanced}
           widthRef={widthRef} heightRef={heightRef} cost={itemIssue ? undefined : estimate.byItem[item.id]} applyItem={apply}
           applyDimension={applyDimension} cancelDimension={cancelDimension} applyCell={editCell} moveDivider={moveDivider}
-          removeDivider={removeDivider} editMaterials={onEditMaterials} installMaterials={onInstallFabricationMaterials} readOnly={readOnly} />
+          chooseInsert={() => setChoosingInsert(true)} removeDivider={removeDivider} editMaterials={onEditMaterials} onAluminumPolicy={onAluminumPolicy} installMaterials={onInstallFabricationMaterials} readOnly={readOnly} />
       </aside>
-      <DesignerTakeoff project={project} item={item} settings={settings} estimate={estimate}
+      <DesignerTakeoff project={project} item={item} settings={settings} estimate={estimate} detailsRef={takeoffPane} selling={selling} calculatedSet={selling === undefined ? undefined : quoteLine?.suggested}
         selectedCellId={selected.kind === "cell" ? selected.id : undefined} />
+      {choosingInsert && selected.kind === "cell" && <DesignCatalog project={project} mode="insert" recent={recentDesigns}
+        onClose={() => setChoosingInsert(false)} onChoose={(template) => {
+          const cell = insertTemplate(item, selected, template, project);
+          if (!cell) return "Choose a single window, door or screen assembly.";
+          setChoosingInsert(false);
+          setInsertEditor({ cell, title: template.name, templateId: template.id });
+        }} />}
+      {insertEditor && <InsertEditor project={project} item={item} initial={insertEditor.cell} title={insertEditor.title} settings={settings} unit={unit}
+        onClose={() => setInsertEditor(undefined)} onChooseDesign={() => { setInsertEditor(undefined); setChoosingInsert(true); }} onSave={(cell) => {
+          const error = editCell(cell);
+          if (error) return error;
+          if (insertEditor.templateId) onRecentDesign(insertEditor.templateId);
+          setInsertEditor(undefined);
+        }} />}
     </div>
   );
 }

@@ -19,6 +19,11 @@ export const frameCornerLabels: Record<Corner, string> = {
   miter: "45° miter",
 };
 
+export function frenchGridDimensions(cell: Cell) {
+  const legacy = (cell.decorative ?? 0) + 1;
+  return cell.frenchGrid ?? { columns: legacy, rows: legacy };
+}
+
 export function supportedPanelTypes(series: Series, rules: Rule[], version?: string): PanelType[] {
   return panelTypes.filter(type => rules.some(rule => rule.series === series && rule.types.includes(type) && (!version || rule.version === version)));
 }

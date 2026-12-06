@@ -6,7 +6,7 @@ import { fingerprint, generatePlan } from "../../domain/engine";
 import { miterAngleLabel } from "../../domain/fabrication-options";
 import { roundMm } from "../../domain/geometry";
 import { money, number, type Bar, type CuttingPlan, type CuttingSettings, type Sheet } from "../../domain/model";
-import { DemoNotice, EmptyState, PrintButton, ProblemNotice, ScopePicker, ViewHeading, briefDate, physicalSize, selectedItems, type BusinessProps } from "./common";
+import { DemoNotice, EmptyState, PrintButton, ProblemNotice, ReportElevations, ScopePicker, ViewHeading, briefDate, physicalSize, selectedItems, type BusinessProps } from "./common";
 
 type CutCategory = "Aluminum" | "Glass" | "Screen";
 type CutPlayback = { sheetId: string; step: number; playing: boolean };
@@ -123,7 +123,10 @@ function SheetDiagram({ sheet, showCuts, step }: { sheet: Sheet; showCuts: boole
       return <g key={piece.id}>
         <title>{`${piece.tag} · ${piece.id} · ${physicalSize(piece.length, piece.width)}`}</title>
         <rect x={x} y={y} width={width} height={height} fill={cutColors[index % cutColors.length]} stroke="#657e78" strokeWidth="1" />
-        {width > 18 && height > 14 && <text x={x + width / 2} y={y + height / 2 + 4} textAnchor="middle" className="biz-diagram-text">{width > 67 ? `${index + 1} · ${piece.tag}` : index + 1}</text>}
+        {width > 18 && height > 14 && <text x={x + width / 2} y={y + height / 2 + 4} textAnchor="middle" className="biz-diagram-text">
+          {width > 67 ? `${index + 1} · ${piece.tag}` : index + 1}
+          {width > 105 && height > 43 && <tspan x={x + width / 2} dy="15" fontSize="10" fontWeight="600">{physicalSize(piece.length, piece.width)}</tspan>}
+        </text>}
       </g>;
     })}
     {sheet.cuts.map((cut, index) => {
@@ -299,6 +302,7 @@ export function CuttingView(props: BusinessProps) {
       </header>
       {plan && isCurrent ? <>
         <ProblemNotice problems={plan.problems} label="Pieces requiring attention" />
+        <ReportElevations items={items} materials={project.materials} settings={settings} />
         {category === "Aluminum" ? <AluminumReport plan={plan} settings={settings} /> : <SheetReport key={`${category}:${plan.created}`} sheets={sheets} category={category} currency={settings.currency} />}
       </> : <EmptyState title={plan ? "This scope needs a new plan" : "Generate your first cutting plan"}>
         <p>{plan ? "The openings, stock settings, or scope changed since this plan was generated." : "Use the current bill of materials to calculate bars, sheets, and roll sections."}</p>

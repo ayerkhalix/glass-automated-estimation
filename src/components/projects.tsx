@@ -59,9 +59,9 @@ export function ProjectDialog({ project, customers, onSave, onClose, initialCust
   </Dialog>;
 }
 
-export function Projects({ workspace, onOpen, onNew, onEdit, onDuplicate, onArchive, readOnly }: {
+export function Projects({ workspace, onOpen, onNew, onEdit, onDuplicate, onArchive, readOnly, onTutorial }: {
   workspace: Workspace; onOpen: (id: string) => void; onNew: () => void; onEdit: (project: Project) => void;
-  onDuplicate: (project: Project) => void; onArchive: (project: Project) => void; readOnly: boolean;
+  onDuplicate: (project: Project) => void; onArchive: (project: Project) => void; readOnly: boolean; onTutorial?: () => void;
 }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("Active");
@@ -73,6 +73,7 @@ export function Projects({ workspace, onOpen, onNew, onEdit, onDuplicate, onArch
   }).sort((a, b) => b.updated.localeCompare(a.updated));
   return <section>
     <PageHeading title="Projects" description="Opening schedules, estimates, and quotations in one place.">
+      {onTutorial && <button type="button" className="btn" onClick={onTutorial}>Add tutorial references</button>}
       {!readOnly && <button type="button" className="btn btn-primary" onClick={onNew}><Plus size={17}/>New Project</button>}
     </PageHeading>
     <div className="section-surface">

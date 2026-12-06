@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("a child of a tubular layout keeps its own insert series, type and finish", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Advanced designer", exact: true }).click();
   const items = page.getByRole("complementary", { name: "Designer items" });
   const properties = page.getByRole("complementary", { name: "Designer properties" });
   const elevation = page.getByRole("region", { name: "Elevation workspace" });
@@ -13,7 +14,7 @@ test("a child of a tubular layout keeps its own insert series, type and finish",
   await expect(elevation.locator("[data-insert-frame='true'][data-assembly-series='Tubular']")).toHaveCount(1);
   await properties.getByRole("combobox", { name: "Series" }).selectOption("900");
   await type.selectOption("Door");
-  await properties.getByRole("combobox", { name: "Finish" }).selectOption("Black");
+  await properties.getByRole("combobox", { name: "Finish", exact: true }).selectOption("Black");
   await expect(elevation.getByRole("button", { name: "Panel B, Door" })).toBeVisible();
   await expect(elevation.locator("[data-insert-frame='true'][data-assembly-series='900']")).toHaveCount(1);
   await expect(elevation.getByRole("button", { name: "Panel A, Fixed" })).toBeVisible();
@@ -34,6 +35,7 @@ test("a child of a tubular layout keeps its own insert series, type and finish",
 
 test("a supported three-track layout exposes screen and compatible hardware controls", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Advanced designer", exact: true }).click();
   const items = page.getByRole("complementary", { name: "Designer items" });
   const properties = page.getByRole("complementary", { name: "Designer properties" });
   const elevation = page.getByRole("region", { name: "Elevation workspace" });

@@ -14,7 +14,7 @@ const finish = z.enum(finishes);
 const price = z.object({
   contingency: nonnegative.max(10000), fabrication: nonnegative.max(10000), markup: nonnegative.max(10000),
   discountMode: z.enum(["fixed", "percent"]), discount: nonnegative, chargeLabel: text, charge: cents,
-  tax: nonnegative.max(100), validity: z.number().int().min(1).max(366), terms: text,
+  tax: nonnegative.max(100), validity: z.number().int().min(1).max(366), terms: text, showLayouts: z.boolean().optional(),
   policies: z.record(z.enum(categories), z.enum(["actual", "rounded", "stock"])),
 }).refine((value) => value.discountMode === "percent" ? value.discount <= 100 : Number.isInteger(value.discount), "Invalid discount amount");
 
@@ -42,7 +42,9 @@ const cell = z.object({
   id: uid, kind: z.literal("cell"), type: z.enum(panelTypes), opening: z.enum(["Left", "Right", "Both", "Top"]),
   series: profile.optional(), finish: finish.optional(), glass: glass.optional(),
   decorative: z.number().int().min(0).max(20).optional(), panels: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(), mesh: uid.optional(),
-  frame: frame.optional(), options: panelOptions.optional(),
+  frenchGrid: z.object({ columns: z.number().int().min(1).max(9), rows: z.number().int().min(1).max(9) }).optional(),
+  referenceGrid: z.object({ columns: z.number().int().min(1).max(5), rows: z.number().int().min(1).max(5) }).optional(),
+  frame: frame.optional(), options: panelOptions.optional(), fabricationHold: text.optional(),
 });
 
 function sceneAtDepth(depth: number): z.ZodType<Scene> {
@@ -56,7 +58,8 @@ function sceneAtDepth(depth: number): z.ZodType<Scene> {
 const item = z.object({
   id: uid, tag: text, location: text, description: text, series: profile, finish, glass,
   width: length, height: length, quantity: z.number().int().min(1).max(500),
-  scene: sceneAtDepth(10), offered: cents.optional(), ruleVersion: uid.optional(), frame: frame.optional(),
+  scene: sceneAtDepth(10), offered: cents.optional(), offeredTotal: cents.optional(), ruleVersion: uid.optional(), frame: frame.optional(), fabricationHold: text.optional(),
+  referenceGlass: z.literal("Reflective Clear 6 mm").optional(),
 });
 
 export const materialSchema = z.object({

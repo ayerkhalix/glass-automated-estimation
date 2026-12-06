@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 test("sliding preview moves only the movable sash and leaves the estimate unchanged", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await page.getByRole("button", { name: "Advanced designer", exact: true }).click();
   const stage = page.getByRole("region", { name: "Elevation workspace" });
   const preview = stage.getByRole("button", { name: "Sliding sash preview" });
   const properties = page.getByRole("complementary", { name: "Designer properties" });
@@ -28,6 +29,7 @@ test("sliding preview moves only the movable sash and leaves the estimate unchan
 test("elevation dimensions update immediately and survive display-unit changes", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  await page.getByRole("button", { name: "Advanced designer", exact: true }).click();
   const stage = page.getByRole("region", { name: "Elevation workspace" });
   const properties = page.getByRole("complementary", { name: "Designer properties" });
   const width = properties.getByRole("textbox", { name: "Width", exact: true });
@@ -60,6 +62,7 @@ test("elevation dimensions update immediately and survive display-unit changes",
 test("zoomed and panned divider drag uses opening coordinates and supports undo", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  await page.getByRole("button", { name: "Advanced designer", exact: true }).click();
   const stage = page.getByRole("region", { name: "Elevation workspace" });
   const properties = page.getByRole("complementary", { name: "Designer properties" });
   await stage.getByRole("button", { name: "Add vertical divider" }).click();
@@ -105,6 +108,7 @@ test("zoomed and panned divider drag uses opening coordinates and supports undo"
 test("phone layout keeps the elevation visible and exposes a usable properties sheet", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await page.getByRole("button", { name: "Advanced designer", exact: true }).click();
   const stage = page.getByRole("region", { name: "Elevation workspace" });
   await expect(stage).toBeVisible();
   const properties = page.getByRole("complementary", { name: "Designer properties" });

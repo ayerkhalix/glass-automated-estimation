@@ -27,6 +27,9 @@ test("New Project supports an existing customer or an estimate that gets a custo
   await dialog.getByRole("button", { name: "Create project", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Porch openings", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Add item", exact: true }).click();
+  await page.getByRole("button", { name: "Tubular Frames", exact: true }).click();
+  await page.getByRole("button", { name: "Tubular fixed frame, 1 fixed pane", exact: true }).click();
+  await page.getByRole("button", { name: "Save item", exact: true }).click();
   await page.getByRole("navigation", { name: "Project sections" }).getByRole("button", { name: "Estimate", exact: true }).click();
   await expect(page.getByRole("region", { name: "Bill of materials" })).toBeVisible();
   await page.getByRole("button", { name: "Add customer", exact: true }).click();

@@ -1,10 +1,10 @@
 "use client";
 
 import { ChevronDown, ListChecks, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { usesExtendedFabrication } from "../../domain/fabrication-options";
 import { money, number, type Category, type Estimate, type Item, type Material, type MaterialLine, type Policy, type Project, type Settings } from "../../domain/model";
-import { halfUp, validCents } from "../../domain/pricing";
+import { halfUp, priceBreakdown, validCents } from "../../domain/pricing";
 import styles from "./takeoff.module.css";
 
 type TakeoffProps = {
@@ -13,6 +13,9 @@ type TakeoffProps = {
   settings: Settings;
   estimate: Estimate;
   selectedCellId?: string;
+  detailsRef?: Ref<HTMLDetailsElement>;
+  selling?: number;
+  calculatedSet?: number;
 };
 type View = "cuts" | "prices";
 
@@ -42,7 +45,7 @@ function takeoffIssues(estimate: Estimate, item: Item, lines: MaterialLine[]) {
     || (!problem.itemId && (!problem.category || relevantCategories.has(problem.category))));
 }
 
-export function DesignerTakeoff({ project, item, settings, estimate, selectedCellId }: TakeoffProps) {
+export function DesignerTakeoff({ project, item, settings, estimate, selectedCellId, detailsRef, selling, calculatedSet }: TakeoffProps) {
   const [view, setView] = useState<View>("cuts");
   const lines = estimate.lines.filter((line) => line.itemId === item.id);
   const materials = new Map(project.materials.map((material) => [material.id, material]));
@@ -61,8 +64,9 @@ export function DesignerTakeoff({ project, item, settings, estimate, selectedCel
   const readyAverage = validTotal && item.quantity > 0;
   const rows = view === "cuts" ? 4 : 5;
   const label = view === "cuts" ? "Fabricator cut list" : "Materials and pricing";
+  const charges = priceBreakdown(total, project.pricing);
 
-  return <details className={styles.takeoff}>
+  return <details className={styles.takeoff} ref={detailsRef}>
     <summary className={styles.summary} aria-label="Live takeoff">
       <ListChecks size={18} className={styles.summaryIcon} aria-hidden="true" />
       <span className={styles.summaryTitle}><strong>Live takeoff</strong><small>{item.tag} · Qty {item.quantity}</small></span>
@@ -84,6 +88,17 @@ export function DesignerTakeoff({ project, item, settings, estimate, selectedCel
         </div>
       </div>}
       {lines.length ? <>
+        {view === "prices" && validTotal && <div className={styles.markup}>
+          <dl aria-label="Item pricing breakdown">
+            <div><dt>Material base</dt><dd>{formatMoney(charges.base)}</dd></div>
+            <div><dt>Contingency · {project.pricing.contingency}%</dt><dd>{formatMoney(charges.contingency)}</dd></div>
+            <div><dt>Fabrication · {project.pricing.fabrication}%</dt><dd>{formatMoney(charges.fabrication)}</dd></div>
+            <div><dt>Markup · {project.pricing.markup}%</dt><dd>{formatMoney(charges.markup)}</dd></div>
+            {calculatedSet !== undefined && <div><dt>Calculated per set</dt><dd>{formatMoney(calculatedSet)}</dd></div>}
+            {selling !== undefined && <div><dt>Estimated item total</dt><dd>{formatMoney(selling)}</dd></div>}
+          </dl>
+          <p>Charges use project rates. The item total uses {item.offeredTotal !== undefined ? "the offered line total" : item.offered !== undefined ? "the offered unit price" : "the quotation’s unit rounding"}.</p>
+        </div>}
         <div className={styles.tableScroll} role="region" aria-label={`${label} rows`} tabIndex={0}>
           <table className={`${styles.table} ${view === "prices" ? styles.priceTable : ""}`} aria-label={label}>
             <thead><tr>{view === "cuts" ? <>

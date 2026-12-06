@@ -9,12 +9,16 @@ import {
 } from "lucide-react";
 import { estimate } from "@/domain/engine";
 import { demoFabricationMaterials } from "@/domain/catalog";
+import { instantiateTemplate, withTemplate, type DesignTemplate } from "@/domain/design-templates";
+import { layout } from "@/domain/geometry";
 import { duplicateItem, nextItemTag } from "@/domain/transactions";
 import { createDemo } from "@/domain/seed";
-import { companyName, id, makeItem, money, type Project, type ProjectPatch, type Workspace } from "@/domain/model";
+import { companyName, id, money, type Item, type Project, type ProjectPatch, type Workspace } from "@/domain/model";
 import { requestShop } from "@/domain/repository";
+import { createTutorialProjects } from "@/domain/tutorial-references";
 import { CuttingView, EstimateView, ItemsView, PaymentsView, QuoteView } from "./business";
 import { Designer } from "./designer";
+import { DesignCatalog } from "./designer/design-catalog";
 import { Customers, Overview, ProjectDialog, Projects } from "./projects";
 import { Materials } from "./materials";
 import { ShopSettings } from "./shop-settings";
@@ -31,6 +35,17 @@ const tabs = [
 ] as const;
 type Section = typeof sections[number]["label"] | "Project";
 type Tab = typeof tabs[number]["label"];
+type DesignDraft = { item: Item; templateId: string };
+type RecentDesign = { templateId: string; projectId?: string; itemId?: string };
+
+const recentDesignKey = "manalo-glass.design-history.v1";
+
+function readRecentDesigns(): RecentDesign[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(recentDesignKey) ?? "[]");
+    return Array.isArray(saved) ? saved.filter((entry) => entry && typeof entry.templateId === "string").slice(0, 4) : [];
+  } catch { return []; }
+}
 
 function Brand() {
   return <><Mark/><div><strong>{companyName}</strong><span>Fabrication Studio</span></div></>;
@@ -91,6 +106,10 @@ export function Studio({ mode, configured = true }: { mode: "demo" | "shop"; con
   const [returnFromMaterials, setReturnFromMaterials] = useState(false);
   const [toast, setToast] = useState("");
   const [sessionAction, setSessionAction] = useState("");
+  const [advanced, setAdvanced] = useState(false);
+  const [catalogMode, setCatalogMode] = useState<"add" | "change">();
+  const [designDrafts, setDesignDrafts] = useState<Record<string, DesignDraft | undefined>>({});
+  const [recentDesigns, setRecentDesigns] = useState<RecentDesign[]>([]);
   const isDemo = mode === "demo";
   const readOnly = store.record?.role === "viewer";
   const canManage = isDemo || store.record?.role === "owner";
@@ -98,6 +117,9 @@ export function Studio({ mode, configured = true }: { mode: "demo" | "shop"; con
   const project = state?.projects.find((entry) => entry.id === (readOnly ? projectId || state.activeProject : state.activeProject)) ?? state?.projects.find((entry) => !entry.archived);
   const selectedItem = project?.items.find((item) => item.id === selected) ?? project?.items[0] ?? null;
   const estimateData = useMemo(() => state && project ? estimate(project, project.items, state.settings.cutting) : null, [project, state]);
+  const draft = project ? designDrafts[project.id] : undefined;
+  const designerProject = useMemo(() => project && draft ? { ...project, items: [...project.items, draft.item] } : project, [project, draft]);
+  const draftEstimate = useMemo(() => state && draft && designerProject ? estimate(designerProject, designerProject.items, state.settings.cutting) : null, [state, draft, designerProject]);
   const customer = state?.customers.find((record) => record.id === project?.customerId) ?? null;
 
   const notify = (message: string) => {
@@ -128,11 +150,69 @@ export function Studio({ mode, configured = true }: { mode: "demo" | "shop"; con
   const askNewProject = (customerId = "") => { setInitialCustomer(customerId); setEditing(null); };
   const addItem = () => {
     if (!project || readOnly) return;
-    const item = makeItem(nextItemTag(project.items));
-    updateProject((current) => ({ ...current, items: [...current.items, item] }));
-    setSelected(item.id);
-    setScope([]);
+    if (draft) { setTab("Designer"); return; }
+    setRecentDesigns(readRecentDesigns());
+    setCatalogMode("add");
+  };
+  const rememberDesign = (templateId: string, source?: Item) => {
+    const history = readRecentDesigns();
+    const entry = source ? { templateId, projectId: project?.id, itemId: source.id } : history.find((entry) => entry.templateId === templateId) ?? { templateId };
+    const next = [entry, ...history.filter((entry) => entry.templateId !== templateId)].slice(0, 4);
+    setRecentDesigns(next);
+    try { localStorage.setItem(recentDesignKey, JSON.stringify(next)); } catch { /* Session history still works. */ }
+  };
+  const discardDraft = () => {
+    if (!project) return;
+    setDesignDrafts((current) => ({ ...current, [project.id]: undefined }));
+  };
+  const chooseDesign = (template: DesignTemplate, custom = false) => {
+    if (!project || readOnly) return "This project is read-only.";
+    if (catalogMode === "change") {
+      const current = draft?.item ?? selectedItem;
+      if (!current) return "Select an opening to change its design.";
+      const item = withTemplate(current, template, project);
+      const problem = layout(item, project.materials).problems[0];
+      if (problem) return `${problem.message} Adjust the opening before replacing its design.`;
+      if (draft) setDesignDrafts((drafts) => ({ ...drafts, [project.id]: { item, templateId: template.id } }));
+      else {
+        updateProject((entry) => ({ ...entry, items: entry.items.map((existing) => existing.id === item.id ? item : existing) }));
+        rememberDesign(template.id, item);
+      }
+    } else {
+      const previous = recentDesigns.find((entry) => entry.templateId === template.id);
+      const previousItem = state?.projects.find(({ id }) => id === previous?.projectId)?.items.find(({ id }) => id === previous?.itemId);
+      const item = instantiateTemplate(template, project, previousItem);
+      setDesignDrafts((drafts) => ({ ...drafts, [project.id]: { item, templateId: template.id } }));
+      rememberDesign(template.id);
+      setAdvanced(custom);
+    }
+    setCatalogMode(undefined);
     setTab("Designer");
+  };
+  const updateDesigner = (patch: ProjectPatch) => {
+    if (!project || !draft) { updateProject(patch); return; }
+    setDesignDrafts((drafts) => {
+      const active = drafts[project.id];
+      if (!active) return drafts;
+      const item = patch({ ...project, items: [...project.items, active.item] }).items.find(({ id }) => id === active.item.id);
+      return item ? { ...drafts, [project.id]: { ...active, item } } : drafts;
+    });
+  };
+  const saveDesign = async () => {
+    if (!project || readOnly) return;
+    if (draft) {
+      const item = draft.item;
+      updateProject((current) => {
+        if (current.items.some(({ id }) => id === item.id)) return current;
+        const duplicateTag = current.items.some(({ tag }) => tag.toUpperCase() === item.tag.toUpperCase());
+        return { ...current, items: [...current.items, duplicateTag ? { ...item, tag: nextItemTag(current.items, item.tag) } : item] };
+      });
+      setSelected(item.id);
+      setScope([]);
+      rememberDesign(draft.templateId, item);
+      discardDraft();
+    }
+    if (await store.flush()) notify("Item saved.");
   };
   const editMaterials = () => { setReturnFromMaterials(true); setSection("Materials"); };
   const sample = (reset: boolean) => {
@@ -185,6 +265,7 @@ export function Studio({ mode, configured = true }: { mode: "demo" | "shop"; con
   } : null;
   const logoLink = isDemo ? "/shop" : "/";
   const topProject = state.projects.find((entry) => entry.id === state.activeProject && !entry.archived);
+  const needsTutorial = isDemo && !state.projects.some((entry) => entry.id === "demo-tutorial-mobile");
 
   return <div className={`app-shell${collapsed ? " rail-collapsed" : ""}`} data-theme={state.settings.theme}>
     <a className="skip-link" href="#workspace">Skip to workspace</a>
@@ -255,7 +336,11 @@ export function Studio({ mode, configured = true }: { mode: "demo" | "shop"; con
           </nav>
         </div>
         <div className={`workspace-view ${tab === "Designer" ? "designer-view" : ""}`} key={project.id}>
-          {tab === "Designer" && <Designer project={project} item={selectedItem} settings={state.settings} estimate={projectProps.estimate} onUpdate={updateProject} onSelect={setSelected} onAdd={addItem} onEditMaterials={editMaterials} readOnly={readOnly}
+          {tab === "Designer" && designerProject && <Designer project={designerProject} item={draft?.item ?? selectedItem} settings={state.settings} estimate={draftEstimate ?? projectProps.estimate} onUpdate={updateDesigner} onSelect={setSelected} onAdd={addItem} onEditMaterials={editMaterials} readOnly={readOnly}
+            advanced={advanced} setAdvanced={setAdvanced} onSave={saveDesign} onDiscard={draft ? discardDraft : undefined}
+            onAluminumPolicy={(Aluminum) => updateProject((current) => ({ ...current, pricing: { ...current.pricing, policies: { ...current.pricing.policies, Aluminum } } }))}
+            recentDesigns={recentDesigns.map(({ templateId }) => templateId)} onRecentDesign={rememberDesign}
+            onChangeDesign={() => { setRecentDesigns(readRecentDesigns()); setCatalogMode("change"); }}
             onInstallFabricationMaterials={missingDemoFabrication.length && !readOnly ? installDemoFabrication : undefined}/>}
           {tab === "Items" && <ItemsView {...projectProps}/>}
           {tab === "Estimate" && <EstimateView {...projectProps}/>}
@@ -266,6 +351,10 @@ export function Studio({ mode, configured = true }: { mode: "demo" | "shop"; con
         {tab === "Designer" && <footer className="designer-foot"><span><span className="live-dot"/>Live material estimate</span><span><strong>{estimateData?.problems.length ? "Review estimate" : money(estimateData?.base ?? 0, state.settings.currency)}</strong><button className="text-button" type="button" onClick={() => setTab("Estimate")}>View estimate <ArrowUpRight size={14}/></button></span></footer>}
       </> : <div className="workspace-view page-workspace">
         {currentSection === "Projects" && <Projects workspace={state} onOpen={openProject} onNew={() => askNewProject()} onEdit={setEditing} readOnly={readOnly}
+          onTutorial={needsTutorial ? () => {
+            store.update((current) => ({ ...current, projects: [...current.projects, ...createTutorialProjects().filter((reference) => !current.projects.some(({ id }) => id === reference.id))] }));
+            notify("Tutorial references added.");
+          } : undefined}
           onDuplicate={(entry) => {
             const copy = { ...newProject(state, { ...entry, name: `${entry.name} (copy)`, status: "Draft" }, isDemo),
               items: entry.items.map((item) => ({ ...duplicateItem(item, []), tag: item.tag })), pricing: structuredClone(entry.pricing), materials: structuredClone(entry.materials), rules: structuredClone(entry.rules) };
@@ -281,6 +370,9 @@ export function Studio({ mode, configured = true }: { mode: "demo" | "shop"; con
         {currentSection === "Settings" && <ShopSettings workspace={state} mode={mode} readOnly={!canManage} onUpdate={store.update} onSample={sample} onNotify={notify}/>}
       </div>}
     </main>
+    {catalogMode && project && <DesignCatalog project={project} mode={catalogMode} recent={recentDesigns.map(({ templateId }) => templateId)}
+      replacesCustom={catalogMode === "change" && ((draft?.item ?? selectedItem)?.scene.kind === "split" || (draft?.item ?? selectedItem)?.offered !== undefined || (draft?.item ?? selectedItem)?.offeredTotal !== undefined)}
+      onClose={() => setCatalogMode(undefined)} onChoose={chooseDesign} onCustom={(template) => chooseDesign(template, true)} />}
     {editing !== undefined && <ProjectDialog project={editing ?? undefined} initialCustomer={initialCustomer} customers={state.customers} onClose={() => setEditing(undefined)} onSave={(fields, newCustomer) => {
       if (editing) {
         const editingId = editing.id;

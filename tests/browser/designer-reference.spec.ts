@@ -12,6 +12,7 @@ const cuts = (page: Page) => page.getByRole("table", { name: "Fabricator cut lis
 
 test("798 panel arrangement, hardware, French grid and wood finish change the drawing and priced takeoff", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Advanced designer", exact: true }).click();
   const properties = inspector(page);
   const drawing = stage(page).locator("svg[aria-label^='Editable elevation']");
   await properties.locator("summary").getByText("Tracks and arrangement", { exact: true }).click();
@@ -52,6 +53,7 @@ test("798 panel arrangement, hardware, French grid and wood finish change the dr
 
 test("unsupported saved tubular awning stays explicitly unpriced", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Advanced designer", exact: true }).click();
   await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Projects", exact: true }).click();
   await page.getByRole("row").filter({ hasText: "Fabrication Validation" }).getByRole("button", { name: "Open", exact: true }).click();
   await page.getByRole("complementary", { name: "Designer items" }).getByRole("button", { name: /W-02/ }).click();
@@ -73,6 +75,7 @@ test("a legacy project can add priced profiles, calculate miter cuts and carry a
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ revision: 1, workspace: data }));
   }, { key: workspaceKey, data: legacy });
   await page.goto("/");
+  await page.getByRole("button", { name: "Advanced designer", exact: true }).click();
   const properties = inspector(page);
   await page.getByRole("complementary", { name: "Designer items" }).getByRole("button", { name: /W-03/ }).click();
   await properties.getByRole("button", { name: "Add demo profiles and hardware" }).click();
@@ -103,6 +106,7 @@ test("a legacy project can add priced profiles, calculate miter cuts and carry a
 
 test("YC 38, YC 50 and standalone screen options generate the configured hardware and mesh cuts", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Advanced designer", exact: true }).click();
   await page.getByRole("complementary", { name: "Designer items" }).getByRole("button", { name: /W-03/ }).click();
   const properties = inspector(page);
   const series = properties.getByRole("combobox", { name: "Series", exact: true });
@@ -140,6 +144,7 @@ test.describe("mobile canvas dimension entry", () => {
 
   test("height entry previews, cancels, validates and persists from the canvas", async ({ page }) => {
     await page.goto("/");
+    await page.getByRole("button", { name: "Advanced designer", exact: true }).click();
     const height = stage(page).getByRole("button", { name: "Edit opening height", exact: true });
     const input = stage(page).getByRole("textbox", { name: "Canvas height", exact: true });
     await height.tap();
