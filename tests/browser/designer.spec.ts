@@ -65,6 +65,12 @@ test("zoomed and panned divider drag uses opening coordinates and supports undo"
   await page.getByRole("button", { name: "Advanced designer", exact: true }).click();
   const stage = page.getByRole("region", { name: "Elevation workspace" });
   const properties = page.getByRole("complementary", { name: "Designer properties" });
+  const title = page.getByRole("group", { name: "Design workflow" }).locator("..").locator("strong");
+  await expect(title).toHaveText("2-panel sliding");
+  await stage.getByRole("button", { name: "Add vertical divider" }).click();
+  await expect(title).toHaveText("Divided opening");
+  await stage.getByRole("button", { name: "Undo designer change" }).click();
+  await expect(title).toHaveText("2-panel sliding");
   await stage.getByRole("button", { name: "Add vertical divider" }).click();
   const center = properties.getByRole("textbox", { name: "Centerline position" });
   const right = properties.getByRole("textbox", { name: "From right edge", exact: true });

@@ -24,6 +24,7 @@ test("a live cut list follows geometry and total quantity, then shares the saved
   await summary.click();
 
   const cuts = page.getByRole("table", { name: "Fabricator cut list" });
+  await expect(cuts.getByRole("columnheader", { name: /W × H/ })).toBeVisible();
   const cutRow = cuts.getByRole("row").filter({ hasText: headTrack.code });
   await expect(cutRow.getByRole("cell").first()).toHaveText(number(headCut.length!, 3));
   await expect(cutRow.getByRole("cell").nth(1)).toHaveText(headCut.angle ?? "—");
@@ -49,6 +50,9 @@ test("a live cut list follows geometry and total quantity, then shares the saved
   const current = stored.projects[0];
   const currentTakeoff = estimate(current, current.items, stored.settings.cutting);
   const currentAmount = money(currentTakeoff.byItem[item.id]);
+  const currentGlass = currentTakeoff.lines.find((line) => line.itemId === item.id && line.category === "Glass")!;
+  const currentSize = `${number(currentGlass.width!, 3)} × ${number(currentGlass.length!, 3)}`;
+  await expect(cuts.getByRole("row").filter({ hasText: glassSku }).getByRole("cell").first()).toHaveText(currentSize);
   await expect(summary.getByText(currentAmount, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Materials and pricing", exact: true }).click();
   const prices = page.getByRole("table", { name: "Materials and pricing" });
@@ -59,6 +63,9 @@ test("a live cut list follows geometry and total quantity, then shares the saved
 
   await openTab(page, "Estimate");
   await page.getByLabel("Scope", { exact: true }).selectOption("selected");
+  const bill = page.getByRole("region", { name: "Bill of materials" });
+  await expect(bill.getByRole("columnheader", { name: /W × H/ })).toBeVisible();
+  await expect(bill.getByRole("row").filter({ hasText: glassSku }).getByRole("cell").nth(2)).toHaveText(currentSize);
   await expect(page.locator(".biz-estimate-summary .biz-summary-total dd")).toHaveText(currentAmount);
   await page.getByRole("button", { name: "Costing policies", exact: true }).click();
   await page.getByRole("combobox", { name: "Aluminum", exact: true }).selectOption("stock");

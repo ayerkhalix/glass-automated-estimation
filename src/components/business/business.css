@@ -27,6 +27,7 @@
 .biz-view .biz-icon-btn { padding-inline: 8px; width: 34px; justify-content: center; }
 .biz-view .biz-no-wrap { white-space: nowrap; }
 .biz-view .biz-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.biz-view .biz-num[data-pending] { white-space: normal; }
 .biz-panel { border: 1px solid var(--border); border-radius: var(--panel-radius); background: var(--surface); min-width: 0; }
 .biz-panel-bar {
   min-height: 44px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 14px;

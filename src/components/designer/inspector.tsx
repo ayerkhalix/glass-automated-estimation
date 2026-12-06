@@ -12,7 +12,7 @@ import {
   type PanelOptions, type PanelType, type Project, type Scene, type Series, type Settings, type Unit,
 } from "../../domain/model";
 import styles from "./designer.module.css";
-import { oppositeDividerDistance } from "./scene-edit";
+import { designName, oppositeDividerDistance } from "./scene-edit";
 import { CommitField } from "../business/common";
 import { parsePesos } from "../../domain/transactions";
 import { FrenchGridEditor } from "./french-grid-editor";
@@ -400,7 +400,7 @@ export function Properties({ project, item, selected, unit, settings, widthRef, 
   return (
     <>
       <header className={styles.panelHeader}>
-        <div><h2>{standard ? "Configure opening" : "Properties"}</h2><p>{item.tag} <span aria-hidden="true">·</span> {item.location || item.description}</p></div>
+        <div><h2>{standard ? "Configure opening" : "Properties"}</h2><p>{item.tag} <span aria-hidden="true">·</span> {item.location || designName(item.scene)}</p></div>
       </header>
       <fieldset className={styles.propertyFields} disabled={readOnly}>
         <section className={styles.propertySection}>

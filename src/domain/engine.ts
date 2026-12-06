@@ -54,7 +54,7 @@ function stockCosts(
     const relevant = lines.filter(line => line.category === category).sort((a, b) => a.id.localeCompare(b.id));
     if (!relevant.length) continue;
     if (!plan) {
-      problems.push({ category, message: `Generate a current cutting plan to calculate whole stock costs for ${category.toLowerCase()}.` });
+      problems.push({ category, code: "pending-cutting-plan", message: `Generate a current cutting plan to calculate whole stock costs for ${category.toLowerCase()}.` });
       continue;
     }
     const problem = plan.problems.some(entry => entry.category === category || entry.category === undefined);
@@ -68,7 +68,7 @@ function stockCosts(
       purchased.set(unit.materialId, (purchased.get(unit.materialId) ?? 0) + unit.cost);
     }
     if (problem || relevant.some(line => counts.get(line.id) !== line.quantity || !purchased.has(line.materialId))) {
-      problems.push({ category, message: `Resolve the cutting plan issues for ${category.toLowerCase()} before using whole stock costs.` });
+      problems.push({ category, code: "pending-cutting-plan", message: `Resolve the cutting plan issues for ${category.toLowerCase()} before using whole stock costs.` });
       continue;
     }
     const group = new Map<string, MaterialLine[]>();

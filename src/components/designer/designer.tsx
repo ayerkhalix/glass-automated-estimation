@@ -84,7 +84,7 @@ function ItemList({ project, selected, unit, precision, onSelect, onAdd, duplica
             onClick={() => onSelect(candidate.id)}>
             <span className={styles.itemPreview}><Elevation item={candidate} materials={project.materials} compact /></span>
             <span className={styles.itemText}>
-              <strong>{candidate.tag} <span>{candidate.location || candidate.description}</span></strong>
+              <strong>{candidate.tag} {candidate.location && <span>{candidate.location}</span>}</strong>
               <span className={styles.itemSpec}>{format(candidate.width)} × {format(candidate.height)} {suffix}</span>
               <span className={styles.itemDetail}>{designName(candidate.scene)} <i aria-hidden="true">·</i> Qty {candidate.quantity}</span>
             </span>
@@ -423,7 +423,7 @@ function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onChangeDe
             <button type="button" className="btn btn-small" aria-pressed={!advanced} onClick={() => { setAdvanced(false); setPanTool(false); setMobilePanel(null); }}>Standard design</button>
             <button type="button" className="btn btn-small" aria-pressed={advanced} onClick={() => setAdvanced(true)}>Advanced designer</button>
           </div>
-          <strong className={styles.workflowName}>{item.description || designName(item.scene)}</strong>
+          <strong className={styles.workflowName}>{designName(item.scene)}</strong>
         </div>
         <div className={styles.workflowActions}>
           {!readOnly && <button className="btn btn-small" type="button" onClick={onChangeDesign}>Change design</button>}
@@ -472,7 +472,7 @@ function SelectedDesigner({ project, item, onUpdate, onSelect, onAdd, onChangeDe
         </div>
         <div className={styles.drawingStage}>
           <div className={styles.drawingTitle}>
-            <strong>{item.tag} <span>{item.location || item.description}</span></strong>
+            <strong>{item.tag} <span>{item.location || designName(item.scene)}</span></strong>
             <span className={styles.sheetLabel}>Front elevation</span>
           </div>
           {sashKey && <button type="button" className={`${styles.outlineButton} ${styles.sashPreview}`} aria-pressed={previewOpen}

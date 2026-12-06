@@ -82,7 +82,7 @@ const rule = z.object({
   source: text, status: z.enum(["Demo", "Inferred", "Approved"]), example: text,
 });
 const customer = z.object({ id: uid, name: uid, email: text, phone: text, address: text, notes: text });
-const problem = z.object({ itemId: uid.optional(), tag: text.optional(), category: z.enum(categories).optional(), message: text });
+const problem = z.object({ itemId: uid.optional(), tag: text.optional(), category: z.enum(categories).optional(), code: z.literal("pending-cutting-plan").optional(), message: text });
 const cutPiece = z.object({ id: uid, lineId: uid, itemId: uid, tag: text, length, angle: text.optional() });
 const bar = z.object({
   id: uid, materialId: uid, material: text, stock: length, pieces: z.array(cutPiece), finished: nonnegative,

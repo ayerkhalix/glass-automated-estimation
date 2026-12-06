@@ -2,7 +2,7 @@
 
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { AlertTriangle, ArrowUpRight, CircleAlert, Printer } from "lucide-react";
-import { number, type Customer, type Estimate, type Item, type Material, type Problem, type Project, type ProjectPatch, type Settings } from "../../domain/model";
+import { number, type Customer, type Estimate, type Item, type Material, type MaterialLine, type Problem, type Project, type ProjectPatch, type Settings } from "../../domain/model";
 import { formatLength } from "../../domain/geometry";
 import { Elevation } from "../designer/elevation";
 
@@ -86,6 +86,11 @@ export function Size({ width, height, settings }: { width: number; height: numbe
 export function physicalSize(length: number | undefined, width?: number) {
   if (length === undefined) return "—";
   return width === undefined ? `${number(length, 2)} mm` : `${number(length, 2)} × ${number(width, 2)} mm`;
+}
+
+export function materialCutSize({ length, width }: Pick<MaterialLine, "length" | "width">) {
+  if (length === undefined) return "—";
+  return width === undefined ? number(length, 3) : `${number(width, 3)} × ${number(length, 3)}`;
 }
 
 export function briefDate(value: string) {

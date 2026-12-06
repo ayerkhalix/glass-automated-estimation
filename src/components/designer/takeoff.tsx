@@ -5,6 +5,7 @@ import { useState, type Ref } from "react";
 import { usesExtendedFabrication } from "../../domain/fabrication-options";
 import { money, number, type Category, type Estimate, type Item, type Material, type MaterialLine, type Policy, type Project, type Settings } from "../../domain/model";
 import { halfUp, priceBreakdown, validCents } from "../../domain/pricing";
+import { materialCutSize } from "../business/common";
 import styles from "./takeoff.module.css";
 
 type TakeoffProps = {
@@ -25,12 +26,6 @@ const basis: Record<Policy, string> = {
   stock: "Whole-stock allocation",
 };
 const categoryOrder: Category[] = ["Aluminum", "Glass", "Mesh", "Hardware", "Consumables"];
-
-function dimension(line: MaterialLine) {
-  if (line.length === undefined) return "—";
-  if (line.width !== undefined) return `${number(line.width, 3)} × ${number(line.length, 3)}`;
-  return number(line.length, 3);
-}
 
 function MaterialPart({ line, material }: { line: MaterialLine; material?: Material }) {
   return <div className={styles.part}>
@@ -79,7 +74,7 @@ export function DesignerTakeoff({ project, item, settings, estimate, selectedCel
           <button type="button" aria-pressed={view === "cuts"} onClick={() => setView("cuts")}>Fabricator cut list</button>
           <button type="button" aria-pressed={view === "prices"} onClick={() => setView("prices")}>Materials and pricing</button>
         </div>
-        <span className={styles.controlNote}>{view === "cuts" ? "Sheets shown W × H" : "Project material prices"}</span>
+        {view === "prices" && <span className={styles.controlNote}>Project material prices</span>}
       </div>
       {problems.length > 0 && <div className={styles.warning} role="status">
         <TriangleAlert size={15} aria-hidden="true" />
@@ -102,7 +97,7 @@ export function DesignerTakeoff({ project, item, settings, estimate, selectedCel
         <div className={styles.tableScroll} role="region" aria-label={`${label} rows`} tabIndex={0}>
           <table className={`${styles.table} ${view === "prices" ? styles.priceTable : ""}`} aria-label={label}>
             <thead><tr>{view === "cuts" ? <>
-              <th scope="col">Part / SKU</th><th className={styles.numeric} scope="col">Cut size (mm)</th>
+              <th scope="col">Part / SKU</th><th className={styles.numeric} scope="col">Cut size (mm)<br />Sheets W × H</th>
               <th className={styles.numeric} scope="col">Angle</th><th className={styles.numeric} scope="col">Total qty</th>
             </> : <>
               <th scope="col">Part / SKU</th><th className={styles.numeric} scope="col">Billed / piece</th>
@@ -125,7 +120,7 @@ export function DesignerTakeoff({ project, item, settings, estimate, selectedCel
                   return <tr key={line.id} data-panel-part={isSelected || undefined}>
                     <th scope="row"><MaterialPart line={line} material={material} /></th>
                     {view === "cuts" ? <>
-                      <td className={styles.numeric}>{dimension(line)}</td><td className={styles.numeric}>{line.angle ?? "—"}</td>
+                      <td className={styles.numeric}>{materialCutSize(line)}</td><td className={styles.numeric}>{line.angle ?? "—"}</td>
                       <td className={styles.numeric}>{number(line.quantity, 3)}</td>
                     </> : <>
                       <td className={styles.numeric}>{policy === "stock" ? "Stock share" : `${number(line.billed, 3)} ${material?.unit ?? ""}`}</td>

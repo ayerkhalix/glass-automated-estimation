@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight, ListFilter, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { estimate as calculateEstimate, generatePlan, usesStock } from "../../domain/engine";
 import { categories, money, number, type Category, type Estimate, type Policy, type Pricing, type Project } from "../../domain/model";
-import { CuttingShortcut, DemoNotice, EmptyState, PrintButton, ProblemNotice, ReportElevations, ScopePicker, ViewHeading, briefDate, physicalSize, selectedItems, type BusinessProps } from "./common";
+import { CuttingShortcut, DemoNotice, EmptyState, PrintButton, ProblemNotice, ReportElevations, ScopePicker, ViewHeading, briefDate, materialCutSize, selectedItems, type BusinessProps } from "./common";
 
 const policyLabels: Record<Policy, string> = { actual: "Measured usage", rounded: "Rounded cut billing", stock: "Whole stock" };
 const policyOptions: Record<Category, Policy[]> = {
@@ -106,14 +106,14 @@ export function EstimateView(props: BusinessProps) {
         <div className="biz-panel-bar"><div><strong>Bill of materials</strong><small className="muted"> · {formattedScope}</small></div><span className="muted">{visibleLines.length} lines</span></div>
         {visibleLines.length ? <div className="table-scroll biz-table-scroll" role="region" aria-label="Bill of materials" tabIndex={0}>
           <table className="data-table biz-table">
-            <thead><tr><th>Item</th><th>Material / part</th><th>Physical piece</th><th className="biz-num">Qty</th><th className="biz-num">Billed usage</th><th className="biz-num">Cost</th></tr></thead>
+            <thead><tr><th>Item</th><th>Material / part</th><th>Physical piece (mm)<br />Sheets W × H</th><th className="biz-num">Qty</th><th className="biz-num">Billed usage</th><th className="biz-num">Cost</th></tr></thead>
             <tbody>{visibleLines.map((line) => {
               const material = materialIndex.get(line.materialId);
               return <tr key={line.id}>
                 <td><strong>{line.tag}</strong></td>
                 <td><strong>{line.label}</strong><small>{material?.code ?? "Missing catalog entry"} · {line.category}</small>
                   <details className="biz-line-detail"><summary>Rule and basis</summary><p>{line.rule} · {line.explanation}</p><p>Measured usage {number(line.measured, 3)} {material?.unit}</p></details></td>
-                <td className="biz-no-wrap">{physicalSize(line.length, line.width)}{line.angle && <small>{line.angle}</small>}</td>
+                <td className="biz-no-wrap">{materialCutSize(line)}{line.angle && <small>{line.angle}</small>}</td>
                 <td className="biz-num">{number(line.quantity, 2)}</td>
                 <td className="biz-num">
                   {project.pricing.policies[line.category] === "stock" ? "Stock allocation" : `${number(line.billed, 3)} ${material?.unit ?? ""}`}

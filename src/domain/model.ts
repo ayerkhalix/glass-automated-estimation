@@ -65,7 +65,7 @@ export type MaterialLine = {
   id: string; itemId: string; tag: string; materialId: string; category: Category; label: string; quantity: number;
   length?: number; width?: number; angle?: string; rule: string; explanation: string; cost: number; measured: number; billed: number;
 };
-export type Problem = { itemId?: string; tag?: string; category?: Category; message: string };
+export type Problem = { itemId?: string; tag?: string; category?: Category; code?: "pending-cutting-plan"; message: string };
 export type Estimate = { lines: MaterialLine[]; problems: Problem[]; base: number; byItem: Record<string, number>; byCategory: Record<Category, number> };
 export type CutPiece = { id: string; lineId: string; itemId: string; tag: string; length: number; angle?: string };
 export type Bar = { id: string; materialId: string; material: string; stock: number; pieces: CutPiece[]; finished: number; loss: number; trims: number; remainder: number; reusable: boolean; cost: number };
